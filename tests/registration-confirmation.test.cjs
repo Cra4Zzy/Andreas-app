@@ -45,3 +45,15 @@ test('login screen loads updated registration scripts and styling',()=>{
  assert.match(fs.readFileSync('dist/portal.css','utf8'),/\.portal-spam-warning\{[^}]*border-left:/);
  assert.equal((html.match(/&amp;spam=1/g)||[]).length,3);
  });
+
+test('registration requires two distinct names and preserves full display name for certificates',()=>{
+ const login=portal.slice(portal.indexOf('function login(){'),portal.indexOf('function registrationComplete(email)'));
+ assert.match(login,/<input name="firstName" type="text" maxlength="120" required autocomplete="given-name">/);
+ assert.match(login,/<input name="lastName" type="text" maxlength="120" required autocomplete="family-name">/);
+ assert.doesNotMatch(login,/<input name="name"/);
+ const source=portal.slice(portal.indexOf('  function registrationNames(values){'),portal.indexOf('  function login(){'));
+ const names=new Function(source+';return registrationNames;')();
+ assert.deepEqual(names({firstName:'  Anna Maria  ',lastName:' von Müller-Schmidt '}),{first_name:'Anna Maria',last_name:'von Müller-Schmidt',display_name:'Anna Maria von Müller-Schmidt'});
+ for(const v of [{firstName:' ',lastName:'Schmidt'},{firstName:'Anna'},{firstName:'A'.repeat(120),lastName:'B'}])assert.throws(()=>names(v),/Bitte gib Vor- und Nachname ein/);
+ assert.match(portal,/auth\.signUp\(\{email:values\.email\.trim\(\),password:values\.password,options:\{data:\{\.\.\.registrationNames\(values\),company:/);
+});
