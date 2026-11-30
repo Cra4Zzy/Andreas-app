@@ -8,7 +8,8 @@ const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
 test('public install page uses clear iOS and Android instructions without redundant store slogans',()=>{
  const html=read('index.html');
  assert.match(html,/iOS · Safari/);
- assert.match(html,/Android · Chrome/);
+ assert.match(html,/Smartphone &amp; Tablet/);
+ assert.match(html,/Chrome: Menü ⋮ → App installieren/);
  assert.match(html,/Zum Home-Bildschirm/);
  assert.match(html,/App installieren/);
  assert.doesNotMatch(html,/kein (?:Play-)?Store-Download nötig|ohne (?:App Store|Google Play)|wie eine normale App starten/i);

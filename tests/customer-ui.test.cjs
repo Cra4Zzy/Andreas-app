@@ -49,7 +49,8 @@ test('mobile website installation is ready without store links',()=>{
   assert.match(landing,/Zum Home-Bildschirm hinzufügen/);
   assert.match(landing,/Zum Startbildschirm hinzufügen/);
   assert.match(landing,/iOS · Safari/);
-  assert.match(landing,/Android · Chrome/);
+  assert.match(landing,/Smartphone &amp; Tablet/);
+  assert.match(landing,/Chrome: Menü ⋮ → App installieren/);
   assert.match(landing,/class="pwa-steps"/);
   assert.equal((landing.match(/<details class="install-accordion">/g)||[]).length,2);
   assert.equal((landing.match(/<summary>/g)||[]).length,2);
@@ -169,4 +170,20 @@ test('Android uses first-party HTTPS live frontend with no native JS bridge',()=
   assert.match(read('dist/app.js'),/AbbateAndroid/);
   assert.match(read('android/app/build.gradle'),/versionCode 2/);
   assert.match(read('dist/frontend-updates.js'),/#uebung/);
+});
+
+test('exam navigation shows only the theory exam, while learning keeps adaptive practice',()=>{
+  const app=read('dist/app.js');
+  const source=app.slice(app.indexOf('function examStart() {'),app.indexOf('const ROUND_QUESTION_LIMIT=20;'));
+  const render=new Function('courseQuestions','activeCourseId','ROUND_QUESTION_LIMIT','heading','accessLine','icon','esc',source+';return examStart();');
+  const exam=render(()=>Array(50),'gabelstapler',20,(label,title,desc)=>title+desc,()=>'',()=>'',s=>s);
+  assert.equal((exam.match(/class="mode-card focus"/g)||[]).length,1);
+  assert.match(exam,/data-action="start-exam"/);
+  assert.match(exam,/20 serverseitig ausgewählte Fragen/);
+  assert.doesNotMatch(exam,/data-action="start-learn"|Mit Rückmeldung üben|adaptive-learning-note|Lernrunde starten|Wähle zwischen/);
+  const learn=app.slice(app.indexOf('function learning() {'),app.indexOf('function examStart() {'));
+  assert.match(learn,/data-action="start-learn"/);
+  assert.match(learn,/adaptive-learning-note/);
+  assert.match(app,/action==='confirm-exam-course'\)await startRun\('exam'/);
+  assert.match(read('dist/experience.css'),/\.exam-start-layout \.mode-card\{min-height:0\}/);
 });
