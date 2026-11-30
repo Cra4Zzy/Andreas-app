@@ -79,6 +79,34 @@
       }else show('Die E-Mail konnte momentan nicht angefordert werden. Bitte versuche es später erneut oder wende dich an die Fahrschule.');
     }finally{resendBusy=false;syncResendControls();setTimeout(syncResendControls,Math.max(0,resendUntil-Date.now())+100);}
   }
+  function registrationEmailProblem(value){
+    const email=String(value??'').trim();
+    if(email.length>254||!/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email))return 'E-Mail-Adresse prüfen! Bitte überprüfe die Schreibweise deiner E-Mail-Adresse.';
+    const domain=email.slice(email.lastIndexOf('@')+1).toLowerCase();
+    const typos=new Set(['gmai.com','gmil.com','gmal.com','gmaill.com','gmali.com','gamil.com','gmaikl.com','gmail.con','gmail.co','gmail.comm','gmail.om','gmailcom','outlok.com','outllook.com','outlook.con','hotmai.com','hotmil.com','hotmail.con','yaho.com','yahoo.con','gmx.d','web.d']);
+    return typos.has(domain)?'E-Mail-Adresse prüfen! Bitte überprüfe die Schreibweise deiner E-Mail-Adresse.':'';
+  }
+  function registrationEmailServerProblem(error){
+    const code=String(error?.code||'');
+    const message=String(error?.message||'');
+    if(code==='email_address_invalid'||/invalid email address|email address.*(?:is invalid|is not valid)|unable to validate email address|user unknown|recipient address rejected|blocked address pattern/i.test(message))return 'E-Mail-Adresse prüfen! Bitte überprüfe die Schreibweise deiner E-Mail-Adresse.';
+    if(code==='email_address_not_authorized'||/email.*not authorized/i.test(message))return '';
+    if(/error sending confirmation email|failed to send confirmation email|error sending email|smtp error/i.test(message))return 'Bestätigungs-E-Mail konnte nicht versendet werden. Bitte überprüfe deine E-Mail-Adresse und versuche es später erneut.';
+    return '';
+  }
+  function showRegistrationEmailProblem(input,message){
+    const alert=input.closest('#register-form')?.querySelector('#register-error');
+    if(!alert)return;
+    if(message){
+      input.setAttribute('aria-invalid','true');
+      alert.dataset.emailError='true';
+      alert.textContent=message;
+    }else if(alert.dataset.emailError==='true'){
+      input.removeAttribute('aria-invalid');
+      delete alert.dataset.emailError;
+      alert.textContent='';
+    }
+  }
   function registrationNames(values){
     const first_name=String(values.firstName??'').trim();
     const last_name=String(values.lastName??'').trim();
@@ -90,7 +118,7 @@
     return {first_name,last_name,display_name};
   }
   function login(){
-    root.innerHTML=`<section class="portal-login-heading"><span class="portal-eyebrow">Persönlicher Zugang</span><h1>Schulungen und Prüfungsergebnisse</h1><p>Melde dich an, um die von deiner Fahrschule dokumentierten Schulungen und Prüfungsergebnisse einzusehen.</p></section><div class="portal-login-grid"><section class="portal-panel"><span class="portal-step">01 / Bereits registriert</span><h2>Deinen Bereich öffnen</h2><form id="login-form"><label>E-Mail-Adresse<input type="email" name="email" required autocomplete="username" maxlength="254"></label><label>Passwort<input type="password" name="password" required autocomplete="current-password"></label><button class="primary" type="submit">Anmelden ↗</button><p role="alert" class="portal-error"></p></form><div class="portal-actions"><button class="portal-text" data-recovery>Passwort vergessen?</button>${resendControl()}</div></section><section class="portal-panel"><span class="portal-step">02 / Registrierung</span><h2>Konto erstellen</h2><p class="portal-hint">Die Registrierung ist kostenfrei. <strong>Wichtig:</strong> Nach dem Absenden musst du deine E-Mail-Adresse über einen Link in deinem Postfach bestätigen. Erst danach kannst du dich anmelden. Nach der Bestätigung steht dir der Lernzugang direkt zur Verfügung. Es entsteht kein Abonnement.</p><aside class="portal-spam-warning"><strong>Wichtig: Spamordner prüfen!</strong><p>Die Bestätigungs-E-Mail kann im Spamordner landen. Verschiebe sie gegebenenfalls in den Posteingang und öffne dort den Bestätigungslink.</p></aside><form id="register-form"><label>Vorname<input name="firstName" type="text" maxlength="120" required autocomplete="given-name"></label><label>Nachname<input name="lastName" type="text" maxlength="120" required autocomplete="family-name"></label><label>Firma / Arbeitgeber (optional)<input name="company" type="text" maxlength="120" autocomplete="organization" placeholder="z. B. Muster GmbH"></label><label>E-Mail-Adresse<input name="email" type="email" maxlength="254" required autocomplete="email"></label><label>Passwort<input name="password" type="password" minlength="12" required autocomplete="new-password" aria-describedby="password-hint"></label><p id="password-hint" class="portal-hint">Mindestens 12 Zeichen. Verwende ein eigenes, sicheres Passwort.</p><label class="portal-consent"><input type="checkbox" name="termsAccepted" value="yes" required> <span>Ich akzeptiere die <a href="./agb.html" target="_blank" rel="noopener">AGB und Nutzungsbedingungen</a> (Fassung 28.11.2026).</span></label><p class="portal-hint">Unsere <a href="./datenschutz.html" target="_blank" rel="noopener">Datenschutzerklärung</a> und Informationen zu <a href="./widerruf.html" target="_blank" rel="noopener">Widerruf und Verbraucherrechten</a> kannst du jederzeit einsehen. Die Registrierung ist kostenlos und keine Bestellung.</p><button class="secondary" type="submit">Konto registrieren</button><p role="alert" class="portal-error"></p></form></section></div>`;
+    root.innerHTML=`<section class="portal-login-heading"><span class="portal-eyebrow">Persönlicher Zugang</span><h1>Schulungen und Prüfungsergebnisse</h1><p>Melde dich an, um die von deiner Fahrschule dokumentierten Schulungen und Prüfungsergebnisse einzusehen.</p></section><div class="portal-login-grid"><section class="portal-panel"><span class="portal-step">01 / Bereits registriert</span><h2>Deinen Bereich öffnen</h2><form id="login-form"><label>E-Mail-Adresse<input type="email" name="email" required autocomplete="username" maxlength="254"></label><label>Passwort<input type="password" name="password" required autocomplete="current-password"></label><button class="primary" type="submit">Anmelden ↗</button><p role="alert" class="portal-error"></p></form><div class="portal-actions"><button class="portal-text" data-recovery>Passwort vergessen?</button>${resendControl()}</div></section><section class="portal-panel"><span class="portal-step">02 / Registrierung</span><h2>Konto erstellen</h2><p class="portal-hint">Die Registrierung ist kostenfrei. <strong>Wichtig:</strong> Nach dem Absenden musst du deine E-Mail-Adresse über einen Link in deinem Postfach bestätigen. Erst danach kannst du dich anmelden. Nach der Bestätigung steht dir der Lernzugang direkt zur Verfügung. Es entsteht kein Abonnement.</p><aside class="portal-spam-warning"><strong>Wichtig: Spamordner prüfen!</strong><p>Die Bestätigungs-E-Mail kann im Spamordner landen. Verschiebe sie gegebenenfalls in den Posteingang und öffne dort den Bestätigungslink.</p></aside><form id="register-form"><label>Vorname<input name="firstName" type="text" maxlength="120" required autocomplete="given-name"></label><label>Nachname<input name="lastName" type="text" maxlength="120" required autocomplete="family-name"></label><label>Firma / Arbeitgeber (optional)<input name="company" type="text" maxlength="120" autocomplete="organization" placeholder="z. B. Muster GmbH"></label><label>E-Mail-Adresse<input name="email" type="email" maxlength="254" required autocomplete="email" autocapitalize="none" spellcheck="false" aria-describedby="register-error"></label><label>Passwort<input name="password" type="password" minlength="12" required autocomplete="new-password" aria-describedby="password-hint"></label><p id="password-hint" class="portal-hint">Mindestens 12 Zeichen. Verwende ein eigenes, sicheres Passwort.</p><label class="portal-consent"><input type="checkbox" name="termsAccepted" value="yes" required> <span>Ich akzeptiere die <a href="./agb.html" target="_blank" rel="noopener">AGB und Nutzungsbedingungen</a> (Fassung 28.11.2026).</span></label><p class="portal-hint">Unsere <a href="./datenschutz.html" target="_blank" rel="noopener">Datenschutzerklärung</a> und Informationen zu <a href="./widerruf.html" target="_blank" rel="noopener">Widerruf und Verbraucherrechten</a> kannst du jederzeit einsehen. Die Registrierung ist kostenlos und keine Bestellung.</p><button class="secondary" type="submit">Konto registrieren</button><p id="register-error" role="alert" class="portal-error"></p></form></section></div>`;
   }
   function registrationComplete(email){
     // Do not hide the next steps in a short-lived toast: successful signup still requires e-mail confirmation.
@@ -637,6 +665,10 @@
         location.replace(location.search==='?next=verwaltung'?'./verwaltung.html':'./nachweise.html');return;
       }
       if(form.id==='register-form'){
+        const emailInput=form.querySelector('[name="email"]');
+        const problem=registrationEmailProblem(values.email);
+        showRegistrationEmailProblem(emailInput,problem);
+        if(problem){emailInput.focus();return;}
         if(values.termsAccepted!=='yes')throw Error('Bitte akzeptiere die AGB vor der Registrierung.');
         result=await B.client.auth.signUp({email:values.email.trim(),password:values.password,options:{data:{...registrationNames(values),company:(values.company||'').trim(),abbate_terms_version:'2026-11-28',abbate_terms_accepted:true},emailRedirectTo:globalThis.ABBATE_CONFIG.portalUrl}});if(result.error)throw result.error;
         if(result.data?.session){location.replace('./nachweise.html');return;}
@@ -749,7 +781,15 @@
         M.addCompletion({students:state.students,completions:[],audit:[]},{...values,student:selected},uuid());
         await mutate(()=>B.addCompletion({...values,student:selected}),'Durchführung und Ergebnis gespeichert. Der Teilnehmer sieht den Eintrag in seinem Schulungspass.');
       }
-    }catch(error){const msg=error?.code==='invalid_registration_name'?error.message:B.message(error);const el=form.querySelector('[role="alert"]');if(el)el.textContent=msg;notice(msg);}
+    }catch(error){
+      const emailProblem=form.id==='register-form'?registrationEmailServerProblem(error):'';
+      if(emailProblem){
+        const input=form.querySelector('[name="email"]');
+        showRegistrationEmailProblem(input,emailProblem);input.focus();return;
+      }
+      const msg=error?.code==='invalid_registration_name'?error.message:B.message(error);
+      const el=form.querySelector('[role="alert"]');if(el)el.textContent=msg;notice(msg);
+    }
     finally{delete form.dataset.busy;form.removeAttribute('aria-busy');if(submit)submit.disabled=form.id==='certificate-form'&&submit.value==='issue'&&!certificatePreviewReady;}
   });
   root.addEventListener('keydown',event=>{
@@ -757,7 +797,15 @@
       event.preventDefault();setPickerOpen(false,true);
     }
   });
-  root.addEventListener('input',event=>{if(event.target.name==='recipientEmail'&&event.target.closest('#certificate-form')){invalidateCertificatePreview(event.target.closest('#certificate-form'));return;}if(view==='admin'&&state?.me?.role==='admin'&&event.target.id==='payment-overview-search'){paymentQuery=event.target.value;refreshPaymentOverview();return;}if(event.target.id==='exam-search'){examPage=0;renderExamOverview();return;}if(['cert-overview-search','completion-overview-search'].includes(event.target.id)){renderCertificateOverview();return;}if(view==='admin'&&event.target.id==='account-search'){const input=event.target;let autofilled=false;try{autofilled=input.matches?.(':autofill')===true;}catch{}if(autofilled||('activeElement' in document&&document.activeElement!==input)){input.value=search;return;}search=input.value;document.querySelector('#account-list').innerHTML=peopleList();}});
+  root.addEventListener('invalid',event=>{
+    const input=event.target;
+    if(input.name==='email'&&input.closest('#register-form'))showRegistrationEmailProblem(input,registrationEmailProblem(input.value)||'E-Mail-Adresse prüfen! Bitte überprüfe die Schreibweise deiner E-Mail-Adresse.');
+  },true);
+  root.addEventListener('focusout',event=>{
+    const input=event.target;
+    if(input.name==='email'&&input.closest('#register-form')&&input.value.trim())showRegistrationEmailProblem(input,registrationEmailProblem(input.value));
+  });
+  root.addEventListener('input',event=>{if(event.target.name==='email'&&event.target.closest('#register-form')){showRegistrationEmailProblem(event.target,'');return;}if(event.target.name==='recipientEmail'&&event.target.closest('#certificate-form')){invalidateCertificatePreview(event.target.closest('#certificate-form'));return;}if(view==='admin'&&state?.me?.role==='admin'&&event.target.id==='payment-overview-search'){paymentQuery=event.target.value;refreshPaymentOverview();return;}if(event.target.id==='exam-search'){examPage=0;renderExamOverview();return;}if(['cert-overview-search','completion-overview-search'].includes(event.target.id)){renderCertificateOverview();return;}if(view==='admin'&&event.target.id==='account-search'){const input=event.target;let autofilled=false;try{autofilled=input.matches?.(':autofill')===true;}catch{}if(autofilled||('activeElement' in document&&document.activeElement!==input)){input.value=search;return;}search=input.value;document.querySelector('#account-list').innerHTML=peopleList();}});
   root.addEventListener('change',async event=>{
     if(view!=='admin'||!B.isStaff(state.me))return;
     if(['exam-course','exam-review-filter'].includes(event.target.id)){examPage=0;renderExamOverview();return;}
