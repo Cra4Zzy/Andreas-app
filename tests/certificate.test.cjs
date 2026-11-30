@@ -24,7 +24,8 @@ test('all seven certificate categories use verified subject references in fronte
  assert.match(C.courses.find(c=>c.id==='bagger').standard,/Hydraulikbagger und Radlader/);
  assert.match(C.courses.find(c=>c.id==='abseilen').standard,/112-199/);
  assert.match(edge,/center\(courses\[label\],231,12,regular,muted\)/);
- assert.match(edge,/Nur Theorieprüfung/);
+ assert.match(edge,/Nachweis der bestandenen theoretischen Teilprüfung/);
+ assert.doesNotMatch(edge,/Kein eigenständiger Fahrausweis/);
 });
 
 test('certificate preview is compact and opens only when explicitly tapped',()=>{
