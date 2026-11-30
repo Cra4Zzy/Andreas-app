@@ -143,11 +143,13 @@ test('exam disclaimer identifies school responsibility and separate practical qu
   assert.ok(Object.values(translated).every(value=>typeof value==='string'&&value.length>0));
 });
 
-test('Android pilot has a labeled direct APK download and the deployment verifies its bytes',()=>{
+test('Android has a customer-friendly direct download and the deployment verifies its bytes',()=>{
   const landing=read('index.html'), pipeline=read('.github/workflows/deploy-allinkl.yml');
   assert.match(landing,/href="https:\/\/app\.gabelstaplerfahrschule-andreas\.de\/downloads\/Abbate-Lernraum-Android\.apk"/);
-  assert.match(landing,/Android-App herunterladen \(\.apk\)/);
-  assert.match(landing,/Testversion · Live-Updates · Android 7\+/);
+  const android=landing.match(/<article\b[^>]*data-platform="android"[\s\S]*?<\/article>/)?.[0];
+  assert.ok(android);
+  assert.match(android,/<strong>Android-App herunterladen<\/strong><\/span>/);
+  assert.doesNotMatch(android,/Testversion|Live-Updates|Android 7|>\s*[^<]*\bAPK\b[^<]*</i);
   assert.match(pipeline,/apksigner/);
   assert.match(pipeline,/android-live\.json/);
   assert.match(pipeline,/assembleDebug/);
