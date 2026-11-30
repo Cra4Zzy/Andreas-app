@@ -42,10 +42,11 @@ test('pilot is optional in all learning modes and does not modify answers',()=>{
  assert.match(app,/if\(illustration\)modal\(esc\(I18N\.t\(10\)\),illustration\)/);
  assert.match(css,/\.question-illustration img,\.question-illustration-large img\{[^}]*height:auto/);
  assert.match(app,/event\.target\.closest\('figure'\)\.hidden=true/);
- assert.match(html,/app\.js\?v=60"/);
- assert.match(sw,/"\.\/app\.js\?v=60"/);
- assert.match(html,/experience\.css\?v=12"/);
- assert.match(sw,/"\.\/experience\.css\?v=12"/);
+ for(const pattern of [/src="\.\/(app\.js\?v=\d+)"/,/href="\.\/(experience\.css\?v=\d+)"/]){
+   const asset=html.match(pattern)?.[1];
+   assert.ok(asset,'Versioned asset must exist in HTML');
+   assert.ok(sw.includes(JSON.stringify('./'+asset)),'Service worker must cache '+asset);
+ }
 });
 
 test('half the forklift questions have neutral photo scenes and retired vectors are not cached',()=>{
