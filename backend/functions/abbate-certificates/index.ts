@@ -145,7 +145,7 @@ async function createPDF(name:string,label:string,record:any,signature:ArrayBuff
  p.drawImage(sig,{x:600-sig.width*s/2,y:102,width:sig.width*s,height:sig.height*s});
  for(const x of [242,600])p.drawLine({start:{x:x-94,y:99},end:{x:x+94,y:99},color:gold,thickness:.8});
  at(textDate(record.completed_at),242,111);at(annual?"Unterweisungsdatum":"Prüfungsdatum",242,81,bold);at("Andreas Abbate",600,81,bold);at(annual?"Unterweisungsverantwortlicher":"Prüfungsverantwortlicher",600,66,regular,10,muted);
- center(draft?"PDF-Vorschau · Noch nicht ausgestellt":(annual?"Teilnahmenachweis · Kein eigenständiger Fahrausweis · ":practice?"Nur Praxisprüfung · Kein eigenständiger Fahrausweis · ":"Nur Theorieprüfung · Kein eigenständiger Fahrausweis · ")+record.reference,42,10,bold,muted);
+ center(draft?"PDF-Vorschau · Noch nicht ausgestellt":(annual?"Teilnahmenachweis · Kein eigenständiger Fahrausweis · ":practice?"Nur Praxisprüfung · Kein eigenständiger Fahrausweis · ":"Nachweis der bestandenen theoretischen Teilprüfung · ")+record.reference,42,10,bold,muted);
  pdf.setTitle(annual?"Abbate – Jährliche Unterweisung":practice?"Abbate – Nachweis der Praxisprüfung":"Abbate – Nachweis der Theorieprüfung");pdf.setAuthor("Fahrschule Andreas Abbate");
  return await pdf.saveAsBase64();
 }

@@ -34,8 +34,10 @@ async function main(){
    }
  }
  for(const c of C.fields){
+   movements.length=0;
    const pdf=await PDFDocument.load(await S.createPDF(p.name,c.label,record,signature,false));
    assert.equal(pdf.getTitle(),'Abbate – Nachweis der Theorieprüfung');
+   assert.ok(movements.some(m=>m.text==='Nachweis der bestandenen theoretischen Teilprüfung · AB-TEST'&&m.y===42));
    assert.equal(pdf.getPageCount(),1);
    const annual=await PDFDocument.load(await S.createPDF(p.name,'Jährliche Unterweisung',record,signature,false,c.label));
    assert.equal(annual.getTitle(),'Abbate – Jährliche Unterweisung');
