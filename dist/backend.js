@@ -151,6 +151,12 @@
    fail(r.error);
    return r.data;
  }
+ async function setName(id,value){
+   if(!me?.id||!me?.school||me.role!=='admin')throw Error('Administrator access required');
+   if(typeof value!=='string'||value.trim().length>120||!/^\S+\s+\S/.test(value.trim()))throw Error('Bitte den echten vollständigen Vor- und Nachnamen eingeben (maximal 120 Zeichen).');
+   const r=await client.rpc('abbate_admin_rename_participant',{p_target:id,p_name:value.trim()});
+   fail(r.error);return r.data;
+ }
  async function setCompany(id,value){
    if(!me?.id||!me?.school)throw Error('Please sign in again');
    if(id!==me.id && me.role!=='admin')throw Error('Administrator access required');
@@ -238,7 +244,7 @@
    if(/sign in again/i.test(text))return 'Bitte melde dich zur Bestätigung erneut an.';
    return 'Die Anfrage konnte nicht abgeschlossen werden. Bitte neu laden oder die Fahrschule kontaktieren.';
  }
- globalThis.ABBATE_BACKEND={client,identity,state,setRole,setAccess,setPayment,setCompany,termsAccepted,acceptTerms,addCompletion,updateRecord,deleteAccount,loadPractice,savePractice,listExams,openExam,startExam,submitExam,cancelExam,reviewExam,examDetail,message,
+ globalThis.ABBATE_BACKEND={client,identity,state,setRole,setAccess,setPayment,setCompany,setName,termsAccepted,acceptTerms,addCompletion,updateRecord,deleteAccount,loadPractice,savePractice,listExams,openExam,startExam,submitExam,cancelExam,reviewExam,examDetail,message,
    isStaff:p=>!!p&&['admin','trainer'].includes(p.role)&&p.access==='active'&&(!p.until||p.until>=globalThis.ABBATE_ACCOUNTS.today()),
    get idleExpired(){return idleExpired;},get me(){return me;}};
 })();

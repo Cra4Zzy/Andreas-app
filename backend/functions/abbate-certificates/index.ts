@@ -50,20 +50,44 @@ async function resolveMailRecipient(admin:any,r:any,expectedEmail:unknown,altern
  if(userError||!recipient?.user?.email_confirmed_at||!email||!valid(email)||email.toLowerCase()!==requested.toLowerCase())throw new Fault("Die bestätigte E-Mail-Adresse stimmt nicht mit der Versandvorschau überein.",409);
  return email;
 }
-async function sendCertificate(admin:any,r:any,pdf:string,expectedEmail:unknown,alternateRecipient=false){
- if(!mailReady())throw new Fault("Der Zertifikatsversand ist noch nicht eingerichtet.",409);
- const email=await resolveMailRecipient(admin,r,expectedEmail,alternateRecipient);
- const {data:claim,error:claimError}=await admin.from("abbate_certificates").update({mail_status:"sending",mail_attempted_at:new Date().toISOString(),mail_recipient:email}).eq("completion_id",r.id).eq("mail_status","not_sent").is("invalidated_at",null).select("completion_id").maybeSingle();
- if(claimError)throw new Fault("Versand konnte nicht reserviert werden.",500);
- if(!claim){const {data:current}=await admin.from("abbate_certificates").select("mail_status,invalidated_at").eq("completion_id",r.id).maybeSingle();if(current?.invalidated_at)throw new Fault("Dieses Zertifikat wurde gesperrt.",409);return current?.mail_status||"uncertain";}
- const s=smtp();let status="uncertain",id=null;
+const safeMailErrors=new Set(["Ungültige Versandanfrage.","Administrator access required","Nachweise gehören nicht zur selben Person oder wurden widerrufen.","Ein Zertifikat fehlt oder ist gesperrt. Bitte zuerst neu ausstellen.","Der Versand läuft bereits. Bitte warten und den Status aktualisieren.","Mindestens ein Zertifikat wurde schon versendet. Bitte erneuten Versand ausdrücklich bestätigen.","Bitte 60 Sekunden zwischen zwei Versandversuchen warten.","Gemeinsamer Versand konnte nicht reserviert werden."]);
+async function claimMail(admin:any,ids:string[],email:string,actor:string,resend:boolean){
+ const {data,error}=await admin.rpc("abbate_claim_certificate_mail",{p_ids:ids,p_email:email,p_actor:actor,p_resend:resend});
+ if(error)throw new Fault(safeMailErrors.has(error.message)?error.message:"Versand konnte nicht reserviert werden. Bitte aktualisieren.",error.code==="42501"?403:409);
+ if(!data?.stamp||!Array.isArray(data.certificates)||data.certificates.length!==ids.length)throw new Fault("Versandstatus konnte nicht geprüft werden.",500);
+ return data;
+}
+function smtpFeedback(err:any){
+ const code=typeof err?.code==="string"&&/^[A-Z_]{1,25}$/.test(err.code)?err.code:"UNKNOWN";
+ const response=Number(err?.responseCode)||0;
+ // Do not log recipient addresses, credentials or full SMTP responses.
+ console.error("Certificate SMTP failure",code,response);
+ if(code==="EAUTH"||response===535)return "Der Mailserver hat die Anmeldung abgelehnt. Bitte den technischen Support informieren.";
+ if(response>=500&&response<600)return "Der Mailserver hat die Nachricht abgelehnt. Bitte Empfängeradresse prüfen oder einen anderen Empfänger wählen.";
+ if(response>=400&&response<500)return "Der Mailserver nimmt momentan keine Nachrichten an. Bitte später erneut versuchen.";
+ if(["ETIMEDOUT","ECONNECTION","ESOCKET","EDNS"].includes(code))return "Verbindung zum Mailserver fehlgeschlagen. Bitte später erneut versuchen und vorher den Posteingang prüfen.";
+ return "Der Versand konnte nicht sicher bestätigt werden. Bitte den Posteingang prüfen, bevor erneut gesendet wird.";
+}
+async function transmitCertificates(admin:any,records:any[],email:string,actor:string,resend:boolean,alternateRecipient:boolean){
+ const ids=records.map(r=>r.id),claim=await claimMail(admin,ids,email,actor,resend);
+ const s=smtp();let status="uncertain",id=null,mailError="";
+ const r=records[0],pair=records.length===2?records:null;
  try{
   const transport=nodemailer.createTransport({host:s.host,port:465,secure:true,auth:{user:s.user,pass:s.pass},connectionTimeout:12000,greetingTimeout:12000,socketTimeout:20000,tls:{rejectUnauthorized:true}});
-  const info=await transport.sendMail({from:{name:"Fahrschule Andreas Abbate",address:s.from!},to:{name:"",address:email},subject:alternateRecipient?"Schulungszertifikat – Fahrschule Andreas Abbate":specialOf(r)?"Dein Schulungsnachweis":isAnnual(r)?"Dein Nachweis – jährliche Unterweisung":isPractice(r)?"Dein Zertifikat – bestandene Praxisprüfung":"Dein Zertifikat – bestandene Theorieprüfung",text:alternateRecipient?"Guten Tag,\n\nim Anhang erhalten Sie den ausgestellten Schulungsnachweis der Fahrschule Andreas Abbate.\n\nViele Grüße\nFahrschule Andreas Abbate":specialOf(r)?"Guten Tag,\n\nim Anhang findest du deinen Schulungsnachweis der Fahrschule Andreas Abbate.\n\nViele Grüße\nFahrschule Andreas Abbate":isAnnual(r)?"Guten Tag,\n\nim Anhang findest du deinen Teilnahmenachweis zur jährlichen Unterweisung.\n\nViele Grüße\nFahrschule Andreas Abbate":isPractice(r)?mailText.replace("Theorieprüfung","Praxisprüfung"):mailText,attachments:[{filename:"Abbate-"+r.reference+".pdf",content:pdf,encoding:"base64",contentType:"application/pdf"}],disableFileAccess:true,disableUrlAccess:true});
+  const pdfs=claim.certificates;
+  const attachments=pair?pair.map((r:any)=>({filename:"Abbate-"+r.reference+".pdf",content:pdfs.find((x:any)=>x.completion_id===r.id)!.pdf_base64,encoding:"base64",contentType:"application/pdf"})):records.map((r:any)=>({filename:"Abbate-"+r.reference+".pdf",content:pdfs.find((x:any)=>x.completion_id===r.id)!.pdf_base64,encoding:"base64",contentType:"application/pdf"}));
+  const info=await transport.sendMail({from:{name:"Fahrschule Andreas Abbate",address:s.from!},to:{name:"",address:email},subject:pair?"Schulungszertifikate – Theorie und Praxis":alternateRecipient?"Schulungszertifikat – Fahrschule Andreas Abbate":specialOf(r)?"Dein Schulungsnachweis":isAnnual(r)?"Dein Nachweis – jährliche Unterweisung":isPractice(r)?"Dein Zertifikat – bestandene Praxisprüfung":"Dein Zertifikat – bestandene Theorieprüfung",text:pair?"Guten Tag,\n\nim Anhang erhalten Sie die beiden ausgestellten Prüfungsnachweise der Fahrschule Andreas Abbate.\n\nViele Grüße\nFahrschule Andreas Abbate":alternateRecipient?"Guten Tag,\n\nim Anhang erhalten Sie den ausgestellten Schulungsnachweis der Fahrschule Andreas Abbate.\n\nViele Grüße\nFahrschule Andreas Abbate":specialOf(r)?"Guten Tag,\n\nim Anhang findest du deinen Schulungsnachweis der Fahrschule Andreas Abbate.\n\nViele Grüße\nFahrschule Andreas Abbate":isAnnual(r)?"Guten Tag,\n\nim Anhang findest du deinen Teilnahmenachweis zur jährlichen Unterweisung.\n\nViele Grüße\nFahrschule Andreas Abbate":isPractice(r)?mailText.replace("Theorieprüfung","Praxisprüfung"):mailText,attachments,disableFileAccess:true,disableUrlAccess:true});
   if(info.accepted?.length){status="accepted";id=info.messageId||null;}
- }catch(e){console.error("Certificate SMTP result uncertain",e instanceof Error?e.name:"unknown");}
- const {error:finishError}=await admin.from("abbate_certificates").update({mail_status:status,mail_accepted_at:status==="accepted"?new Date().toISOString():null,mail_message_id:id}).eq("completion_id",r.id).eq("mail_status","sending");
- return finishError?"uncertain":status;
+  else mailError="Der Mailserver hat den Empfänger nicht bestätigt. Bitte Adresse prüfen.";
+ }catch(err){mailError=smtpFeedback(err);}
+ const {data:finished,error:finishError}=await admin.from("abbate_certificates").update({mail_status:status,mail_accepted_at:status==="accepted"?new Date().toISOString():null,mail_message_id:id}).in("completion_id",ids).eq("mail_status","sending").eq("mail_attempted_at",claim.stamp).select("completion_id");
+ if(finishError||finished?.length!==ids.length)return {mailStatus:"uncertain",mailError:"Der Versandstatus konnte nicht gespeichert werden. Bitte Postfach prüfen, bevor erneut gesendet wird."};
+ return {mailStatus:status,mailError};
+}
+async function sendCertificate(admin:any,r:any,expectedEmail:unknown,actor:string,alternateRecipient=false,resend=false){
+ if(!mailReady())throw new Fault("Der Zertifikatsversand ist noch nicht eingerichtet.",409);
+ const email=await resolveMailRecipient(admin,r,expectedEmail,alternateRecipient);
+ return transmitCertificates(admin,[r],email,actor,resend,alternateRecipient);
 }
 const signaturePath=(school:string)=>school+"/signature.png";
 const textDate=(s:string)=>new Intl.DateTimeFormat("de-DE",{dateStyle:"long",timeZone:"Europe/Berlin"}).format(new Date(s+"T12:00:00Z"));
@@ -183,7 +207,7 @@ Deno.serve(async req=>{
     return json({signatureReady:true,mailReady:mailReady()});
    }
    const {data:sig}=await admin.storage.from(bucket).download(signaturePath(m.school_id));
-   return json({signatureReady:!!sig,mailReady:mailReady(),templatesV2:true,practiceV1:true});
+   return json({signatureReady:!!sig,mailReady:mailReady(),templatesV2:true,practiceV1:true,resendV1:true,reissueV1:true});
   }
   if(action==="preview"){
    const m=members.find((m:any)=>m.school_id===body.school&&active(m));
@@ -214,9 +238,9 @@ Deno.serve(async req=>{
    if(allowedError)throw new Fault("Zertifikate konnten nicht geprüft werden.",500);
    const eligibleRows=(allowed||[]).filter(eligible);
    if(!eligibleRows.length)return json({certificates:[]});
-   const {data:rows,error:rowsError}=await admin.from("abbate_certificates").select("completion_id,issued_at,mail_status,invalidated_at").in("completion_id",eligibleRows.map(x=>x.id)).is("invalidated_at",null);
+   const {data:rows,error:rowsError}=await admin.from("abbate_certificates").select("completion_id,issued_at,mail_status,mail_attempted_at,invalidated_at").in("completion_id",eligibleRows.map(x=>x.id));
    if(rowsError)throw new Fault("Zertifikate konnten nicht geprüft werden.",500);
-   return json({certificates:rows||[]});
+   return json({certificates:(rows||[]).filter((row:any)=>!row.invalidated_at||members.some((m:any)=>active(m)))});
   }
   if(action==="mail_batch"){
    if(body.confirmed!==true||!Array.isArray(body.completionIds)||body.completionIds.length!==2||new Set(body.completionIds).size!==2||body.completionIds.some((id:any)=>typeof id!=="string"||!uuid.test(id)))throw new Fault("Bitte zwei Zertifikate ausdrücklich bestätigen.");
@@ -226,45 +250,28 @@ Deno.serve(async req=>{
    const pair=recordError?null:matchingExamPair(records||[]);
    if(!pair||!members.some((m:any)=>m.school_id===pair[0].school_id&&active(m)))throw new Fault("Nur zusammengehörige Prüfungen einer Person durch berechtigte Administration.",403);
    const email=await resolveMailRecipient(admin,pair[0],body.email,body.alternateRecipient===true);
-   const {data:pdfs,error:pdfError}=await admin.from("abbate_certificates").select("completion_id,pdf_base64,mail_status,mail_recipient,mail_message_id").in("completion_id",ids).is("invalidated_at",null);
-   if(pdfError||pdfs?.length!==2||pdfs.some((x:any)=>!x.pdf_base64))throw new Fault("Beide Zertifikate müssen ausgestellt sein.",409);
-   if(pdfs.every((x:any)=>x.mail_status==="accepted"&&x.mail_recipient?.toLowerCase()===email.toLowerCase()&&x.mail_message_id&&x.mail_message_id===pdfs[0].mail_message_id))return json({mailStatus:"accepted"});
-   if(pdfs.some((x:any)=>x.mail_status!=="not_sent"))throw new Fault("Mindestens ein Zertifikat wurde bereits versendet oder befindet sich im Versand. Bitte Einzelstatus prüfen.",409);
-   const stamp=new Date().toISOString();
-   const {data:claimed,error:claimError}=await admin.from("abbate_certificates").update({mail_status:"sending",mail_attempted_at:stamp,mail_recipient:email}).in("completion_id",ids).eq("mail_status","not_sent").is("invalidated_at",null).select("completion_id");
-   if(claimError||claimed?.length!==2){
-    if(claimed?.length)await admin.from("abbate_certificates").update({mail_status:"not_sent",mail_attempted_at:null,mail_recipient:null}).in("completion_id",claimed.map((x:any)=>x.completion_id)).eq("mail_attempted_at",stamp).eq("mail_status","sending");
-    throw new Fault("Gemeinsamer Versand konnte nicht reserviert werden.",409);
-   }
-   const s=smtp();let status="uncertain",id=null;
-   try{
-    const transport=nodemailer.createTransport({host:s.host,port:465,secure:true,auth:{user:s.user,pass:s.pass},connectionTimeout:12000,greetingTimeout:12000,socketTimeout:20000,tls:{rejectUnauthorized:true}});
-    const info=await transport.sendMail({from:{name:"Fahrschule Andreas Abbate",address:s.from!},to:{name:"",address:email},subject:"Schulungszertifikate – Theorie und Praxis",text:"Guten Tag,\n\nim Anhang erhalten Sie die beiden ausgestellten Prüfungsnachweise der Fahrschule Andreas Abbate.\n\nViele Grüße\nFahrschule Andreas Abbate",attachments:pair.map((r:any)=>({filename:"Abbate-"+r.reference+".pdf",content:pdfs.find((x:any)=>x.completion_id===r.id)!.pdf_base64,encoding:"base64",contentType:"application/pdf"})),disableFileAccess:true,disableUrlAccess:true});
-    if(info.accepted?.length){status="accepted";id=info.messageId||null;}
-   }catch(err){console.error("Batch certificate SMTP result uncertain",err instanceof Error?err.name:"unknown");}
-   const {data:finished,error:finishError}=await admin.from("abbate_certificates").update({mail_status:status,mail_accepted_at:status==="accepted"?new Date().toISOString():null,mail_message_id:id}).in("completion_id",ids).eq("mail_status","sending").eq("mail_attempted_at",stamp).select("completion_id");
-   return json({mailStatus:finishError||finished?.length!==2?"uncertain":status});
+   return json(await transmitCertificates(admin,pair,email,auth.user.id,body.resend===true,body.alternateRecipient===true));
   }
   if(!uuid.test(String(body.completionId||"")))throw new Fault("Ungültige Prüfungsreferenz.");
   // RLS checks school, active account and live session; a learner can only read their own unrevoked record.
-  const {data:r,error:recordError}=await caller.from("abbate_completions").select("id,school_id,participant_id,kind,outcome,completed_at,reference,revoked_at,abbate_courses(title)").eq("id",body.completionId).maybeSingle();
+  const {data:r,error:recordError}=await caller.from("abbate_completions").select("id,school_id,participant_id,course_id,kind,outcome,completed_at,reference,revoked_at,abbate_courses(title)").eq("id",body.completionId).maybeSingle();
   if(recordError||!r||r.revoked_at||!eligible(r))throw new Fault("Kein berechtigter Zertifikatseintrag.",404);
   const m=members.find((m:any)=>m.school_id===r.school_id);
   if(!m||(["issue","mail"].includes(action)?!active(m):!(active(m)||m.role==="trainer"||r.participant_id===auth.user.id)))throw new Fault("Keine Berechtigung.",403);
   const {data:existing,error:existingError}=await admin.from("abbate_certificates").select("pdf_base64,invalidated_at,issued_at,mail_status").eq("completion_id",r.id).maybeSingle();
   if(existingError)throw new Fault("Zertifikat konnte nicht geprüft werden.",500);
-  if(existing?.invalidated_at)throw new Fault("Dieses Zertifikat wurde gesperrt.",409);
+  if(existing?.invalidated_at&&(action!=="issue"||body.reissue!==true))throw new Fault("Dieses Zertifikat wurde gesperrt. Bitte mit den korrekten Daten neu ausstellen.",409);
   if(action==="mail"){
    if(body.confirmed!==true||!existing)throw new Fault("Bitte den Versand eines ausgestellten Zertifikats ausdrücklich bestätigen.");
-   const mailStatus=await sendCertificate(admin,r,existing.pdf_base64,body.email,body.alternateRecipient===true);
-   return json({mailStatus,reference:r.reference});
+   const result=await sendCertificate(admin,r,body.email,auth.user.id,body.alternateRecipient===true,body.resend===true);
+   return json({...result,reference:r.reference});
   }
   if(action==="download"){
    if(!existing)throw new Fault("Für diesen Nachweis wurde noch kein Zertifikat ausgestellt.",404);
    return json({pdf:existing.pdf_base64,reference:r.reference,issuedAt:existing.issued_at});
   }
   if(body.confirmed!==true)throw new Fault("Bitte Ausstellung ausdrücklich bestätigen.");
-  if(existing)return json({pdf:existing.pdf_base64,reference:r.reference,issuedAt:existing.issued_at,mailStatus:existing.mail_status||"not_sent"});
+  if(existing&&!existing.invalidated_at)return json({pdf:existing.pdf_base64,reference:r.reference,issuedAt:existing.issued_at,mailStatus:existing.mail_status||"not_sent"});
   const title=(r.abbate_courses as any)?.title||"",practice=isPractice(r),suffix=practice?practiceSuffix:theorySuffix;
   const special=specialOf(r);
   if(body.template&&!special)throw new Fault("Nachweisart passt nicht zum gespeicherten Abschluss.");
@@ -276,8 +283,8 @@ Deno.serve(async req=>{
   if(sigError||!sig)throw new Fault("Die freigegebene Unterschrift muss zuerst hinterlegt werden.",409);
   const details=special?templateDetails(special,body,r.completed_at):{};
   const pdf=await createPDF(profile.display_name,label,r,await sig.arrayBuffer(),false,isAnnual(r)?annualFields.get(title)||null:null,special,details,practice);
-  const {error:saveError}=await admin.from("abbate_certificates").insert({completion_id:r.id,issued_by:auth.user.id,pdf_base64:pdf});
-  if(saveError){if(saveError.code==="23505"){const {data:stored}=await admin.from("abbate_certificates").select("pdf_base64,invalidated_at,issued_at,mail_status").eq("completion_id",r.id).maybeSingle();if(stored&&!stored.invalidated_at)return json({pdf:stored.pdf_base64,reference:r.reference,issuedAt:stored.issued_at,mailStatus:stored.mail_status||"not_sent"});}throw new Fault("Zertifikat konnte nicht gespeichert werden.",409);}
+  const {error:saveError}=await admin.rpc("abbate_save_certificate_pdf",{p_id:r.id,p_actor:auth.user.id,p_name:profile.display_name,p_course:r.course_id,p_date:r.completed_at,p_kind:r.kind,p_outcome:r.outcome,p_pdf:pdf,p_invalidated:existing?.invalidated_at||null});
+  if(saveError){const allowed=["Teilnehmername wurde geändert. Bitte Vorschau neu laden.","Prüfungsdaten wurden geändert. Bitte Vorschau neu laden.","Zertifikat wurde zwischenzeitlich geändert. Bitte neu laden.","Ein Zertifikatsversand läuft noch. Bitte später neu ausstellen."];throw new Fault(allowed.includes(saveError.message)?saveError.message:"Zertifikat konnte nicht gespeichert werden. Bitte neu laden.",409);}
   return json({pdf,reference:r.reference,mailStatus:"not_sent"});
  }catch(e){if(e instanceof Fault)return json({error:e.message},e.status);console.error("Certificate operation failed",e instanceof Error?e.name:"unknown");return json({error:"Zertifikatsdienst momentan nicht verfügbar."},500);}
 });
