@@ -47,7 +47,10 @@ async function resolveMailRecipient(admin:any,r:any,expectedEmail:unknown,altern
  if(alternateRecipient)return requested;
  const {data:recipient,error:userError}=await admin.auth.admin.getUserById(r.participant_id);
  const email=recipient?.user?.email;
- if(userError||!recipient?.user?.email_confirmed_at||!email||!valid(email)||email.toLowerCase()!==requested.toLowerCase())throw new Fault("Die bestätigte E-Mail-Adresse stimmt nicht mit der Versandvorschau überein.",409);
+ if(userError||!recipient?.user)throw new Fault("Das Teilnehmerkonto konnte nicht geprüft werden. Bitte aktualisieren und erneut versuchen.",409);
+ if(!email||!valid(email))throw new Fault("Die E-Mail-Adresse dieses Teilnehmers fehlt oder ist ungültig. Bitte die Empfängeradresse prüfen.",409);
+ if(!recipient.user.email_confirmed_at)throw new Fault("Versand blockiert: Die E-Mail-Adresse dieses Teilnehmers wurde noch nicht bestätigt. Bitte die Adresse manuell prüfen und den Versand ausdrücklich bestätigen oder den Teilnehmer um E-Mail-Bestätigung bitten.",409);
+ if(email.toLowerCase()!==requested.toLowerCase())throw new Fault("Die E-Mail-Adresse des Teilnehmers hat sich geändert. Bitte die Versandvorschau aktualisieren.",409);
  return email;
 }
 const safeMailErrors=new Set(["Ungültige Versandanfrage.","Administrator access required","Nachweise gehören nicht zur selben Person oder wurden widerrufen.","Ein Zertifikat fehlt oder ist gesperrt. Bitte zuerst neu ausstellen.","Der Versand läuft bereits. Bitte warten und den Status aktualisieren.","Mindestens ein Zertifikat wurde schon versendet. Bitte erneuten Versand ausdrücklich bestätigen.","Bitte 60 Sekunden zwischen zwei Versandversuchen warten.","Gemeinsamer Versand konnte nicht reserviert werden."]);

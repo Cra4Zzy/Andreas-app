@@ -10,3 +10,20 @@ test('explicit company recipient applies to this draft only',()=>{const d=prepar
 test('company recipient can be used even if no account address exists',()=>{const d=prepare({recipientEmail:'office@example.org'},{...person,email:''});assert.equal(d.alternateRecipient,true);});
 test('invalid and multiple recipients are rejected',()=>{for(const recipientEmail of ['','bad','a@example.org,b@example.org','a@example.org\r\nBcc:b@example.org','<a@example.org>'])assert.throws(()=>prepare({recipientEmail}));});
 test('no-mail mode ignores recipient edits',()=>{const d=prepare({notification:'none',recipientEmail:'bad'});assert.equal(d.alternateRecipient,false);assert.equal(d.email,person.email);});
+
+test('server distinguishes unconfirmed, missing, changed and explicitly approved recipient addresses',async()=>{
+ const fs=require('node:fs'),{transformSync}=require('esbuild');
+ const src=fs.readFileSync('backend/functions/abbate-certificates/index.ts','utf8');
+ const helper=src.slice(src.indexOf('async function resolveMailRecipient('),src.indexOf('const safeMailErrors='));
+ const js=transformSync('class Fault extends Error {constructor(message:string,public status=400){super(message)}}\n'+helper+';exports.resolveMailRecipient=resolveMailRecipient;', {loader:'ts',target:'es2022'}).code;
+ const api={};new Function('exports',js)(api);
+ const resolve=api.resolveMailRecipient,r={participant_id:'p'};
+ const client=(user,error=null)=>({auth:{admin:{getUserById:async()=>({data:{user},error})}}});
+ const email='learner@example.com';
+ await assert.rejects(resolve(client({email,email_confirmed_at:null}),r,email,false),e=>e.status===409&&e.message.includes('noch nicht bestätigt'));
+ await assert.rejects(resolve(client({email:null,email_confirmed_at:null}),r,email,false),/fehlt oder ist ungültig/);
+ await assert.rejects(resolve(client({email:'changed@example.com',email_confirmed_at:'today'}),r,email,false),/hat sich geändert/);
+ await assert.rejects(resolve(client(null,Error('unavailable')),r,email,false),/Teilnehmerkonto konnte nicht geprüft werden/);
+ assert.equal(await resolve(client({email,email_confirmed_at:'today'}),r,email,false),email);
+ assert.equal(await resolve(client({email,email_confirmed_at:null}),r,email,true),email);
+});
