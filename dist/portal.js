@@ -944,7 +944,9 @@
         const recipient=email.trim();
         if(registrationEmailProblem(recipient)){notice('Bitte eine gültige Empfänger-E-Mail-Adresse eingeben.');return;}
         if(!confirm((pair?'Beide Zertifikate':'Zertifikat')+' an '+recipient+(resend?' erneut':'')+' versenden?'))return;
-        payload={...payload,email:recipient,alternateRecipient:recipient.toLowerCase()!==String(person.email||'').toLowerCase(),resend:!!resend,...(pair?{completionIds:[id,pair.id]}:{})};
+        const alternateRecipient=recipient.toLowerCase()!==String(person.email||'').toLowerCase();
+        const override=alternateRecipient||confirm('Empfängeradresse manuell geprüft? OK: Auch ohne E-Mail-Bestätigung ausdrücklich an diese Adresse versenden. Abbrechen: Nur an eine bestätigte Konto-E-Mail senden.');
+        payload={...payload,email:recipient,alternateRecipient:override,resend:!!resend,...(pair?{completionIds:[id,pair.id]}:{})};
       }else if(action==='issue'){
         if(!person||!confirm((stored?.invalidated_at?'Zertifikat neu ausstellen':'Zertifikat ausstellen')+' für '+person.name+'?'))return;
         payload.reissue=!!stored?.invalidated_at;

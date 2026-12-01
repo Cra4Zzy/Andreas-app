@@ -39,3 +39,5 @@ test('sendability blocks active claims and invalidated PDFs',()=>{
  assert.equal(canSend({mail_status:'sending',mail_attempted_at:new Date().toISOString()}),false);
  assert.equal(canSend({mail_status:'sending',mail_attempted_at:new Date(Date.now()-660000).toISOString()}),true);
 });
+
+test('manual recipient approval permits an unconfirmed address without changing its confirmation status',()=>{assert.match(portal,/Empfängeradresse manuell geprüft/);assert.match(portal,/alternateRecipient:override/);assert.match(edge,/if\(alternateRecipient\)return requested/);assert.match(edge,/email_confirmed_at/);});

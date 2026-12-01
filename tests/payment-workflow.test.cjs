@@ -17,7 +17,7 @@ test('payment reporting is server-side, audited, and independent from 30-day acc
 });
 test('learner sees payment status even when learning access is locked',()=>{
   assert.match(backend,/payment:membership.payment_status\|\|'open'/);
-  assert.match(backend,/setPayment,setCompany,termsAccepted/);
+  assert.match(backend,/setPayment,setCompany,(?:setName,)?termsAccepted/);
   assert.match(portal,/if\(!proof\)\{root.innerHTML=paymentPanel\(person\)/);
   assert.match(portal,/root.innerHTML=paymentPanel\(person\)\+`<section class="portal-identity"/);
   assert.match(portal,/data-payment-action="report"/);
