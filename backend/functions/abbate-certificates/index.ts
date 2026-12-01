@@ -234,13 +234,13 @@ Deno.serve(async req=>{
    const ids=body.ids;
    if(!Array.isArray(ids)||ids.length>100||ids.some(x=>typeof x!=="string"||!uuid.test(x)))throw new Fault("Ungültige Prüfungsreferenzen.");
    if(!ids.length)return json({certificates:[]});
-   const {data:allowed,error:allowedError}=await caller.from("abbate_completions").select("id,kind,outcome,abbate_courses(title)").in("id",ids).is("revoked_at",null);
+   const {data:allowed,error:allowedError}=await caller.from("abbate_completions").select("id,school_id,kind,outcome,abbate_courses(title)").in("id",ids).is("revoked_at",null);
    if(allowedError)throw new Fault("Zertifikate konnten nicht geprüft werden.",500);
    const eligibleRows=(allowed||[]).filter(eligible);
    if(!eligibleRows.length)return json({certificates:[]});
    const {data:rows,error:rowsError}=await admin.from("abbate_certificates").select("completion_id,issued_at,mail_status,mail_attempted_at,invalidated_at").in("completion_id",eligibleRows.map(x=>x.id));
    if(rowsError)throw new Fault("Zertifikate konnten nicht geprüft werden.",500);
-   return json({certificates:(rows||[]).filter((row:any)=>!row.invalidated_at||members.some((m:any)=>active(m)))});
+   return json({certificates:(rows||[]).filter((row:any)=>!row.invalidated_at||members.some((m:any)=>active(m)&&m.school_id===eligibleRows.find((r:any)=>r.id===row.completion_id)?.school_id))});
   }
   if(action==="mail_batch"){
    if(body.confirmed!==true||!Array.isArray(body.completionIds)||body.completionIds.length!==2||new Set(body.completionIds).size!==2||body.completionIds.some((id:any)=>typeof id!=="string"||!uuid.test(id)))throw new Fault("Bitte zwei Zertifikate ausdrücklich bestätigen.");

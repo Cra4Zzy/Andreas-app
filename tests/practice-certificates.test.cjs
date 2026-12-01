@@ -18,5 +18,5 @@ test('server pairing restricts both PDFs to the same participant, school and sub
  assert.deepEqual(api.matchingExamPair([p,r]),[r,p]);
  for(const invalid of [{...p,participant_id:'other'},{...p,school_id:'other'},{...p,outcome:'failed'},{...p,revoked_at:'today'},{...p,abbate_courses:{title:'Hebebühnen · Praxisprüfung'}}])assert.equal(api.matchingExamPair([r,invalid]),null);
  assert.equal(api.matchingExamPair([r,r]),null);
- assert.match(src,/body.confirmed!==true/);assert.match(src,/active\(m\)/);assert.match(src,/attachments:pair.map/);
+ assert.match(src,/body.confirmed!==true/);assert.match(src,/active\(m\)/);assert.match(src,/attachments=pair\?pair\.map/);
 });

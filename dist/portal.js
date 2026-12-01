@@ -36,7 +36,7 @@
   }
   function mailLabel(status){return ({accepted:'Vom Mailserver angenommen',sending:'Versand läuft – nicht erneut senden',uncertain:'Versand unklar – Postfach prüfen',not_sent:'Keine E-Mail versendet.'})[status]||'Keine E-Mail versendet.';}
   function mailFeedback(data){return mailLabel(data.mailStatus)+(data.mailError?' – '+data.mailError:'');}
-  function canSendStored(stored){return !!stored&&!stored.invalidated_at&&(stored.mail_status!=='sending'||(stored.mail_attempted_at&&Date.now()-Date.parse(stored.mail_attempted_at)>600000));}
+  function canSendStored(stored){return !!stored&&!stored.invalidated_at&&(stored.mail_status!=='sending'||(!!stored.mail_attempted_at&&Date.now()-Date.parse(stored.mail_attempted_at)>600000));}
   function pairedRecord(r){
     const suffix=r.title.endsWith(' · Theorieprüfung')?' · Theorieprüfung':r.title.endsWith(' · Praxisprüfung')?' · Praxisprüfung':'';
     if(!suffix||r.kind!=='exam'||r.outcome!=='passed')return null;
