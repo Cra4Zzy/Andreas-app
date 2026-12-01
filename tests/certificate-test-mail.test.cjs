@@ -1,0 +1,21 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
+const edge=fs.readFileSync('backend/functions/abbate-certificates/index.ts','utf8'),portal=fs.readFileSync('dist/portal.js','utf8'),sql=fs.readFileSync('backend/certificate-test-mail.sql','utf8');
+test('SMTP test uses only own confirmed administrator email and never issues a real certificate',()=>{
+ const source=edge.slice(edge.indexOf('  if(action==="test_mail"){'),edge.indexOf('  if(action==="preview"){'));
+ assert.match(source,/m\.school_id===body\.school&&active\(m\)/);
+ assert.match(source,/body\.confirmed!==true/);
+ assert.match(source,/const email=auth\.user\.email/);
+ assert.match(source,/auth\.user\.email_confirmed_at/);
+ assert.match(source,/MUSTER - NICHT GUELTIG/);
+ assert.match(source,/createPDF\("Musterteilnehmer \(Test\)"/);
+ assert.match(source,/nodemailer\.createTransport/);
+ assert.match(source,/to:\{name:"",address:email\}/);
+ assert.doesNotMatch(source,/body\.email|abbate_completions|abbate_save_certificate_pdf|abbate_certificates/);
+ assert.match(sql,/not abbate_private\.live_session\(\)/);
+ assert.match(sql,/not abbate_private\.is_admin\(p_school\)/);
+ assert.match(sql,/interval '2 minutes'/);
+ assert.match(sql,/pg_advisory_xact_lock/);
+ assert.match(portal,/data-cert-test-mail/);
+ assert.match(portal,/action:'test_mail',school:state\.me\.school,confirmed:true/);
+});

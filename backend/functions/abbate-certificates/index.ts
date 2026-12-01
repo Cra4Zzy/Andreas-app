@@ -187,7 +187,7 @@ Deno.serve(async req=>{
   const body=await req.json();
   if(!body||typeof body!=="object")throw new Fault("Ungültige Anfrage.");
   const action=body.action;
-  if(!["status","signature","issue","download","list","mail","preview","mail_batch"].includes(action))throw new Fault("Unbekannte Aktion.");
+  if(!["status","signature","issue","download","list","mail","preview","mail_batch","test_mail"].includes(action))throw new Fault("Unbekannte Aktion.");
   // A live membership read is enforced by the existing RLS policy (including live_session).
   const {data:members,error:membershipError}=await caller.from("abbate_memberships").select("school_id,role,access_status,access_until").eq("user_id",auth.user.id);
   if(membershipError||!members?.length)throw new Fault("Kein gültiger Zugang.",403);
@@ -207,7 +207,37 @@ Deno.serve(async req=>{
     return json({signatureReady:true,mailReady:mailReady()});
    }
    const {data:sig}=await admin.storage.from(bucket).download(signaturePath(m.school_id));
-   return json({signatureReady:!!sig,mailReady:mailReady(),templatesV2:true,practiceV1:true,resendV1:true,reissueV1:true});
+   return json({signatureReady:!!sig,mailReady:mailReady(),templatesV2:true,practiceV1:true,resendV1:true,reissueV1:true,testMailV1:true});
+  }
+  if(action==="test_mail"){
+   const m=members.find((m:any)=>m.school_id===body.school&&active(m));
+   if(!m||body.confirmed!==true)throw new Fault("Testversand erfordert eine ausdrückliche Administratorbestätigung.",403);
+   // The recipient is exclusively the authenticated administrator's own confirmed address.
+   const email=auth.user.email;
+   if(!auth.user.email_confirmed_at||!email)throw new Fault("Bitte zuerst die eigene E-Mail-Adresse bestätigen.",409);
+   if(!mailReady())throw new Fault("Der Zertifikatsversand ist noch nicht eingerichtet.",409);
+   const {data:sig,error:sigError}=await admin.storage.from(bucket).download(signaturePath(m.school_id));
+   if(sigError||!sig)throw new Fault("Die freigegebene Unterschrift fehlt.",409);
+   const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Berlin"}).format(new Date());
+   const draft=await createPDF("Musterteilnehmer (Test)","Fahr- und Steuerpersonal / Gabelstaplerfahrer",{completed_at:today,reference:"MUSTER"},await sig.arrayBuffer(),true);
+   const doc=await PDFDocument.load(draft),font=await doc.embedFont(StandardFonts.HelveticaBold);
+   for(const page of doc.getPages()){
+     const warning="MUSTER - NICHT GUELTIG",size=21;
+     page.drawRectangle({x:44,y:142,width:754,height:30,color:rgb(1,.92,.89),borderColor:rgb(.7,.12,.12),borderWidth:1});
+     page.drawText(warning,{x:(page.getWidth()-font.widthOfTextAtSize(warning,size))/2,y:148,size,font,color:rgb(.65,.12,.12)});
+   }
+   doc.setTitle("TEST - Abbate Gabelstapler-Musterzertifikat - nicht gueltig");
+   const pdf=await doc.saveAsBase64();
+   const {error:claimError}=await caller.rpc("abbate_claim_test_mail",{p_school:m.school_id});
+   if(claimError)throw new Fault(claimError.code==="22023"?"Bitte zwei Minuten zwischen Testmails warten.":"Testversand nicht freigegeben.",claimError.code==="22023"?429:403);
+   const s=smtp();
+   try{
+    const transport=nodemailer.createTransport({host:s.host,port:465,secure:true,auth:{user:s.user,pass:s.pass},connectionTimeout:12000,greetingTimeout:12000,socketTimeout:20000,tls:{rejectUnauthorized:true}});
+    const info=await transport.sendMail({from:{name:"Fahrschule Andreas Abbate",address:s.from!},to:{name:"",address:email},subject:"[TEST] Gabelstapler-Zertifikat – Abbate Lernraum",text:"Guten Tag,\n\nDies ist eine Test-E-Mail des Abbate-Zertifikatsdienstes. Das beigefügte Muster dient ausschließlich der Prüfung des Mailversands und ist kein gültiger Prüfungsnachweis.\n\nViele Grüße\nFahrschule Andreas Abbate",attachments:[{filename:"Abbate-Gabelstapler-TEST-NICHT-GUELTIG.pdf",content:pdf,encoding:"base64",contentType:"application/pdf"}],disableFileAccess:true,disableUrlAccess:true});
+    const accepted=!!info.accepted?.length;
+    console.log("Certificate test mail result",accepted?"accepted":"not_accepted");
+    return json({mailStatus:accepted?"accepted":"uncertain",mailError:accepted?"":"Der Mailserver hat den Empfänger nicht bestätigt.",recipient:email,test:true});
+   }catch(err){return json({mailStatus:"uncertain",mailError:smtpFeedback(err),recipient:email,test:true});}
   }
   if(action==="preview"){
    const m=members.find((m:any)=>m.school_id===body.school&&active(m));

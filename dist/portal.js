@@ -55,7 +55,7 @@
   }
   function signaturePanel(){
     if(state.me?.role!=='admin')return '';
-    return '<details class="portal-panel"><summary>Zertifikatseinstellungen</summary><p>Unterschrift: '+(certStatus.signatureReady?'Geschützt hinterlegt':certStatus.unavailable?'Status nicht verfügbar':'Noch nicht hinterlegt')+' · E-Mail: '+(certStatus.mailReady?'Konfiguriert':'Nicht konfiguriert')+'</p><form id="signature-form"><label>Freigegebene Originalunterschrift (PNG, max. 1 MB)<input type="file" name="signature" accept="image/png" required></label><label class="portal-consent"><input type="checkbox" name="authorized" value="yes" required> Ich bin zur Verwendung dieser Unterschrift für Zertifikate berechtigt.</label><button type="submit" class="secondary">Unterschrift geschützt speichern</button><p role="alert" class="portal-error"></p></form></details>';
+    return '<details class="portal-panel"><summary>Zertifikatseinstellungen</summary><p>Unterschrift: '+(certStatus.signatureReady?'Geschützt hinterlegt':certStatus.unavailable?'Status nicht verfügbar':'Noch nicht hinterlegt')+' · E-Mail: '+(certStatus.mailReady?'Konfiguriert':'Nicht konfiguriert')+'</p>'+(certStatus.testMailV1?'<div class="portal-actions"><button type="button" class="secondary" data-cert-test-mail '+(!certStatus.mailReady||!certStatus.signatureReady?'disabled':'')+'>Testzertifikat an mich senden</button></div><p class="portal-hint">Gabelstapler-Muster (nicht gültig) an '+safe(state.me.email)+'. Kein Schulungs- oder Prüfungseintrag.</p><p id="cert-test-mail-result" role="status" class="portal-hint"></p>':'')+'<form id="signature-form"><label>Freigegebene Originalunterschrift (PNG, max. 1 MB)<input type="file" name="signature" accept="image/png" required></label><label class="portal-consent"><input type="checkbox" name="authorized" value="yes" required> Ich bin zur Verwendung dieser Unterschrift für Zertifikate berechtigt.</label><button type="submit" class="secondary">Unterschrift geschützt speichern</button><p role="alert" class="portal-error"></p></form></details>';
   }
   function session(){return state?.me?.id;}
   function canManageRoles(){return state?.me?.role==='admin'&&state.me.id==='353aceca-8524-4a28-bbd2-3b1026ab323e';}
@@ -927,6 +927,20 @@
     if(event.target.closest('[data-logout]')){await B.client.auth.signOut({scope:'local'});location.replace('./konto.html');return;}
     const printButton=event.target.closest('[data-record-print]');
     if(printButton){try{printCompletionRecord(printButton.dataset.recordPrint);}catch(e){const error=printButton.closest('#certificate-overview')?.querySelector('#cert-overview-error');if(error)error.textContent='Druckansicht konnte nicht geöffnet werden.';}return;}
+    const testMail=event.target.closest('[data-cert-test-mail]');
+    if(testMail){
+      if(view!=='admin'||state.me?.role!=='admin'||!certStatus.testMailV1||testMail.disabled)return;
+      if(!confirm('Gabelstapler-Musterzertifikat an '+state.me.email+' senden?'))return;
+      const result=root.querySelector('#cert-test-mail-result');testMail.disabled=true;
+      if(result)result.textContent='Test-E-Mail wird versendet …';
+      try{
+        const data=await certCall({action:'test_mail',school:state.me.school,confirmed:true});
+        const feedback=data.mailStatus==='accepted'?'Test-E-Mail vom Mailserver angenommen. Bitte Posteingang und Spamordner prüfen.':mailFeedback(data);
+        if(result)result.textContent=feedback;notice(feedback);
+      }catch(e){if(result)result.textContent=e.message;notice(e.message);}
+      finally{testMail.disabled=false;}
+      return;
+    }
     const certButton=event.target.closest('[data-cert-download],[data-cert-issue],[data-cert-mail],[data-cert-mail-pair]');
     if(certButton){
       const id=certButton.dataset.certDownload||certButton.dataset.certIssue||certButton.dataset.certMail||certButton.dataset.certMailPair;
