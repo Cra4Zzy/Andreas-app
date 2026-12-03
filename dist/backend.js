@@ -22,7 +22,7 @@
  });
  const fail=error=>{if(error)throw error;};
  const person=(membership,profile)=>({id:membership.user_id,school:membership.school_id,
-   role:membership.role,name:profile?.display_name||'Teilnehmer',email:profile?.email||'',company:profile?.company||'',
+   role:membership.role,name:profile?.display_name||'Teilnehmer',email:profile?.email||'',company:profile?.company||'',participantOrigin:profile?.participant_origin||(profile?.company?.trim()?'company':'unassigned'),
    access:membership.access_status,until:membership.access_until,registeredAt:profile?.registered_at,
    payment:membership.payment_status||'open',paymentReportedAt:membership.payment_reported_at||null,
    paymentConfirmedAt:membership.payment_confirmed_at||null});
@@ -164,6 +164,15 @@
    const r=await client.rpc('abbate_set_participant_company',{p_target:id,p_company:value.trim()});
    fail(r.error);return r.data;
  }
+ async function setParticipantOrigin(id,origin,company){
+   if(!me?.id||!me?.school)throw Error('Please sign in again');
+   if(id!==me.id&&me.role!=='admin')throw Error('Administrator access required');
+   if(!['private','company','agency'].includes(origin))throw Error('Invalid participant origin');
+   const name=origin==='private'?'':String(company||'').trim();
+   if(origin!=='private'&&(!name||name.length>120))throw Error('Organization name required');
+   const r=await client.rpc('abbate_set_participant_origin',{p_target:id,p_origin:origin,p_company:name});
+   fail(r.error);return r.data;
+ }
  async function setPayment(id,action){
    if(!me||!['report','confirm','reopen'].includes(action))throw Error('Ungültige Zahlungsaktion.');
    if(action==='report' && (id!==me.id||me.role!=='learner'))throw Error('Nur Teilnehmer dürfen ihre eigene Zahlung melden.');
@@ -236,6 +245,8 @@
    if(/only the participant may report/i.test(text))return 'Nur der Teilnehmer kann seine eigene Zahlung melden.';
    if(/account already has this role/i.test(text))return 'Dieses Konto besitzt die ausgewählte Rolle bereits.';
    if(/administrators cannot change their own role/i.test(text))return 'Die eigene Administratorrolle kann hier nicht geändert werden.';
+   if(/invalid participant origin/i.test(text))return 'Bitte wähle aus, wie du teilnimmst.';
+   if(/organization name required/i.test(text))return 'Bitte den Namen der Firma oder Stelle eingeben (max. 120 Zeichen).';
    if(/company name too long/i.test(text))return 'Der Firmenname darf maximal 120 Zeichen enthalten.';
    if(/account not found in this school|learner not found/i.test(text))return 'Das Konto wurde in der Fahrschule nicht gefunden. Bitte die Liste aktualisieren.';
    if(/administrator access required/i.test(text))return 'Für diese Änderung ist ein aktives Administratorkonto erforderlich. Bitte die Anmeldung prüfen.';
@@ -244,7 +255,7 @@
    if(/sign in again/i.test(text))return 'Bitte melde dich zur Bestätigung erneut an.';
    return 'Die Anfrage konnte nicht abgeschlossen werden. Bitte neu laden oder die Fahrschule kontaktieren.';
  }
- globalThis.ABBATE_BACKEND={client,identity,state,setRole,setAccess,setPayment,setCompany,setName,termsAccepted,acceptTerms,addCompletion,updateRecord,deleteAccount,loadPractice,savePractice,listExams,openExam,startExam,submitExam,cancelExam,reviewExam,examDetail,message,
+ globalThis.ABBATE_BACKEND={client,identity,state,setRole,setAccess,setPayment,setCompany,setParticipantOrigin,setName,termsAccepted,acceptTerms,addCompletion,updateRecord,deleteAccount,loadPractice,savePractice,listExams,openExam,startExam,submitExam,cancelExam,reviewExam,examDetail,message,
    isStaff:p=>!!p&&['admin','trainer'].includes(p.role)&&p.access==='active'&&(!p.until||p.until>=globalThis.ABBATE_ACCOUNTS.today()),
    get idleExpired(){return idleExpired;},get me(){return me;}};
 })();

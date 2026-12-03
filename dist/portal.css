@@ -160,3 +160,15 @@
 /* Registration email feedback stays visible at the submit button. */
 #register-error[data-email-error="true"]{padding:12px 14px;border:1px solid #e6b9b1;border-radius:10px;background:#fff1ed;color:#8c3027;font-weight:600}
 #register-form input[aria-invalid="true"]{border-color:#b14d42;outline-color:#b14d42}
+
+/* Participant affiliation: explicit large native radio cards, keyboard-accessible and mobile friendly. */
+.portal-body .participant-origin-fieldset{min-width:0;margin:0;padding:0;border:0;display:grid;gap:12px}
+.participant-origin-fieldset legend{padding:0 0 8px;font-size:16px;font-weight:700;color:#243b3d}
+.participant-origin-options{display:grid;gap:8px}
+.portal-body .participant-origin-option{display:grid;grid-template-columns:22px minmax(0,1fr);align-items:center;gap:12px;padding:13px 15px;min-height:54px;border:1px solid #cfd5c8;border-radius:10px;background:#fffefb;cursor:pointer;font-size:16px;font-weight:650}
+.portal-body .participant-origin-option input[type=radio]{appearance:auto;width:20px;min-width:20px;min-height:20px;height:20px;padding:0;margin:0;accent-color:#245a4c}
+.portal-body .participant-origin-option:has(input:checked){background:#e8f0e9;border-color:#37675a;box-shadow:0 0 0 1px #37675a}
+.portal-body .participant-origin-option:focus-within{outline:2px solid #ac7c24;outline-offset:3px}
+.abbate-origin-caption{color:#2a6654!important;font-weight:700;overflow-wrap:anywhere}
+#account-origin-filter{width:100%;margin-top:5px;font-size:16px}
+#account-picker-panel>label:has(#account-origin-filter){margin-top:12px}

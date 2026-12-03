@@ -14,19 +14,19 @@ test('payment overview is only in standalone admin modal, not below account stat
   assert.match(portal,/if\(modalOpen\)root\.querySelector\('#payment-overview-dialog'\)\?\.showModal\(\)/);
   assert.match(portal,/if\(dialog\?\.open\)dialog\.close\(\)/);
 });
-test('registration captures optional company, profile and list show escaped company',()=>{
+test('registration captures explicit participation type, profile and list show escaped organization',()=>{
   assert.match(portal,/name="company" type="text" maxlength="120" autocomplete="organization"/);
-  assert.match(portal,/company:\(values\.company\|\|''\)\.trim\(\)/);
+  assert.match(portal,/company:origin\.company,participant_origin:origin\.participantOrigin/);
   assert.match(portal,/id="self-company-form"/);
   assert.match(portal,/id="admin-company-form"/);
   assert.match(portal,/abbate-person-company/);
   assert.match(portal,/abbate-account-company/);
-  assert.match(portal,/\$\{p\.company\?'<small class="abbate-person-company">'\+safe\(p\.company\)/);
+  assert.match(portal,/<small class="abbate-person-company">'\+safe\(originDisplay\(p\)\)/);
   assert.match(backend,/company:profile\?\.company\|\|''/);
   assert.match(backend,/abbate_set_participant_company/);
   assert.match(backend,/setCompany,/);
-  assert.match(portal,/B\.setCompany\(state\.me\.id,values\.company\|\|''\)/);
-  assert.match(portal,/B\.setCompany\(selected,values\.company\|\|''\)/);
+  assert.match(portal,/B\.setParticipantOrigin\(state\.me\.id,origin\.participantOrigin,origin\.company\)/);
+  assert.match(portal,/B\.setParticipantOrigin\(selected,origin\.participantOrigin,origin\.company\)/);
 });
 test('company DB migration cannot change roles, accesses or other users',()=>{
   assert.match(companySql,/add column if not exists company text/);

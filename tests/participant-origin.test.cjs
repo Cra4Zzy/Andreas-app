@@ -1,0 +1,42 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
+const portal=fs.readFileSync('dist/portal.js','utf8'),sql=fs.readFileSync('backend/participant-origin.sql','utf8'),backend=fs.readFileSync('dist/backend.js','utf8');
+const archiveSource=portal.slice(portal.indexOf('  function issuedCertificateRows('),portal.indexOf('  function completionOverviewMarkup('));
+const helpers=new Function('certificateEligible',archiveSource+'return {originLabel,originDisplay,originSearchText,matchesOrigin,issuedCertificateRows,filterIssuedCertificates,completedRecordRows,filterCompletedRecords};')(()=>true);
+const signupSource=portal.slice(portal.indexOf('  function participantOriginFields('),portal.indexOf('  const day=value=>'));
+const fields=new Function('safe','originLabel',signupSource+'return {participantOriginFields,participantOriginData,syncParticipantOrigin};')(v=>String(v??'').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'),helpers.originLabel);
+test('explicit registration choice with conditional required organization name',()=>{
+ const empty=fields.participantOriginFields();
+ assert.match(empty,/type="radio" name="participantOrigin" value="private" required/);
+ assert.match(empty,/value="company" required/);assert.match(empty,/value="agency" required/);
+ assert.match(empty,/data-origin-organization hidden/);assert.doesNotMatch(empty,/required checked/);
+ assert.throws(()=>fields.participantOriginData({}),/Bitte wähle/);
+ assert.throws(()=>fields.participantOriginData({participantOrigin:'company',company:' '}),/Namen/);
+ assert.throws(()=>fields.participantOriginData({participantOrigin:'agency'}),/Namen/);
+ assert.deepEqual(fields.participantOriginData({participantOrigin:'private',company:'Old employer'}),{participantOrigin:'private',company:''});
+ assert.deepEqual(fields.participantOriginData({participantOrigin:'agency',company:' Jobcenter '}),{participantOrigin:'agency',company:'Jobcenter'});
+ assert.match(fields.participantOriginFields({participantOrigin:'company',company:'<script>'}),/&lt;script&gt;/);
+});
+test('archive search and category filters combine with certificate and result filters',()=>{
+ const people=[{id:'a',name:'Alex',participantOrigin:'company',company:'WLC'},{id:'b',name:'Bea',participantOrigin:'private'},{id:'c',name:'Chris',participantOrigin:'agency',company:'Jobcenter'},{id:'d',name:'Dana'}];
+ const snapshot={students:people,completions:people.map(p=>({id:p.id,student:p.id,title:'Stapler',kind:'exam',outcome:'passed',completedAt:'2026-11-30',reference:'REF-'+p.id}))};
+ const stored=new Map(people.map(p=>[p.id,{mail_status:'accepted',issued_at:'2026-11-30'}]));
+ const cert=helpers.issuedCertificateRows(snapshot,stored);
+ assert.deepEqual(helpers.filterIssuedCertificates(cert,'wlc','accepted','company').map(r=>r.id),['a']);
+ assert.deepEqual(helpers.filterIssuedCertificates(cert,'privat','all').map(r=>r.id),['b']);
+ assert.deepEqual(helpers.filterIssuedCertificates(cert,'arbeitsamt','all').map(r=>r.id),['c']);
+ assert.deepEqual(helpers.filterIssuedCertificates(cert,'','all','unassigned').map(r=>r.id),['d']);
+ assert.equal(helpers.filterIssuedCertificates(cert,'WLC','all','agency').length,0);
+ const completions=helpers.completedRecordRows(snapshot,stored,false,'2026-12-03');
+ assert.deepEqual(helpers.filterCompletedRecords(completions,{query:'jobcenter',origin:'agency',outcome:'passed'}).map(r=>r.id),['c']);
+ assert.match(portal,/matchesOrigin\(person\(r\),origin\)/);
+ assert.match(portal,/exam-origin-filter/);assert.match(portal,/cert-overview-origin/);assert.match(portal,/completion-overview-origin/);assert.match(portal,/account-origin-filter/);
+});
+test('database validates affiliation, enforces live authorized editing and does not change examination or payment records',()=>{
+ assert.match(sql,/DEFAULT 'unassigned'/);assert.match(sql,/v_origin NOT IN \('private','company','agency'\)/);
+ assert.match(sql,/NOT abbate_private\.live_session\(\)/);
+ assert.match(sql,/p\.user_id=auth\.uid\(\) OR abbate_private\.is_admin\(p\.school_id\)/);
+ assert.match(sql,/REVOKE ALL ON FUNCTION public\.abbate_set_participant_origin\(uuid,text,text\) FROM public,anon,authenticated/);
+ assert.match(sql,/participant_origin_changed/);assert.match(backend,/abbate_set_participant_origin/);
+ assert.doesNotMatch(sql,/UPDATE public\.abbate_(memberships|exam_attempts|completions)/i);
+});
