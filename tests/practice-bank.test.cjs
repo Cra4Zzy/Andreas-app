@@ -41,7 +41,8 @@ test('existing course list is preserved and new exercises use its course-specifi
  const app=read('dist/app.js');
  assert.match(app,/const COURSES=\[/);
  assert.match(app,/PRACTICE_BANK\.questions/);
- assert.match(app,/courseQuestions\(activeCourseId\)/);
+ assert.match(app,/examQuestionCount\(activeCourseId\)/);
+ assert.match(app,/selectRoundQuestions\(activeCourseId,topicId\)/);
  assert.match(app,/data-action="start-learn" data-course/);
  assert.match(app,/data-action="start-exam" data-course/);
  assert.match(app,/run=\{mode,course:activeCourseId,ids:/);

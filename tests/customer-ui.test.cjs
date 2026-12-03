@@ -175,11 +175,13 @@ test('Android uses first-party HTTPS live frontend with no native JS bridge',()=
 test('exam navigation shows only the theory exam, while learning keeps adaptive practice',()=>{
   const app=read('dist/app.js');
   const source=app.slice(app.indexOf('function examStart() {'),app.indexOf('const ROUND_QUESTION_LIMIT=20;'));
-  const render=new Function('courseQuestions','activeCourseId','ROUND_QUESTION_LIMIT','heading','accessLine','icon','esc',source+';return examStart();');
-  const exam=render(()=>Array(50),'gabelstapler',20,(label,title,desc)=>title+desc,()=>'',()=>'',s=>s);
+  const helpers=app.slice(app.indexOf('const examQuestionCount='),app.indexOf('const DAY_MS='));
+  const render=new Function('activeCourseId','heading','accessLine','icon','esc',helpers+'\n'+source+';return examStart();');
+  const exam=render('gabelstapler',(label,title,desc)=>title+desc,()=>'',()=>'',s=>s);
+  assert.match(render('abseilen',(label,title,desc)=>title+desc,()=>'',()=>'',s=>s),/20 serverseitig ausgewählte Fragen/);
   assert.equal((exam.match(/class="mode-card focus"/g)||[]).length,1);
   assert.match(exam,/data-action="start-exam"/);
-  assert.match(exam,/20 serverseitig ausgewählte Fragen/);
+  assert.match(exam,/30 serverseitig ausgewählte Fragen/);
   assert.doesNotMatch(exam,/data-action="start-learn"|Mit Rückmeldung üben|adaptive-learning-note|Lernrunde starten|Wähle zwischen/);
   const learn=app.slice(app.indexOf('function learning() {'),app.indexOf('function examStart() {'));
   assert.match(learn,/data-action="start-learn"/);
