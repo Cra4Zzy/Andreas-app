@@ -16,7 +16,8 @@ function makeContext(){
   const ctx={state:{me:{id:'staff',role:'admin'},students:people},paymentQuery:'',paymentExpanded:{reported:true,confirmed:false,open:false},safe:escape};
   const begin=source.indexOf('  function paymentParticipants(status){'),end=source.indexOf('  function people(){',begin);
   assert.ok(begin!==-1&&end>begin,'overview functions must be present before account-picker code');
-  vm.runInNewContext(source.slice(begin,end),ctx);
+  const helpers=source.slice(source.indexOf('  function originLabel('),source.indexOf('  function filterIssuedCertificates('));
+  vm.runInNewContext(helpers+'\n'+source.slice(begin,end),ctx);
   return ctx;
 }
 test('all learners grouped by their actual payment state; staff accounts excluded',()=>{
