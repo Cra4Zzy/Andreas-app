@@ -222,11 +222,14 @@ function learning() {
  '<section class="learning-tip"><img src="./assets/theorie-schulung.webp" alt="Teilnehmer bei einer Theorie-Schulung" loading="lazy" width="1100" height="825"><div><h3>Lernmaterial nach Ausbildungsbereich</h3><p>Die Themen sind nach Ausbildungsbereichen gegliedert. Lernrunden und abgegebene Theorieprüfungen werden getrennt ausgewertet.</p><a class="text-link" href="#pruefung">Zum Theorieprüfung '+icon('arrow')+'</a></div></section>';
 }
 function examStart() {
-  const pool=courseQuestions(activeCourseId).length,count=Math.min(ROUND_QUESTION_LIMIT,pool);
+  const count=examQuestionCount(activeCourseId);
   return heading('Deine Ausbildung','Theorieprüfung','',accessLine())+
   '<div class="exam-start-layout"><section class="mode-card focus"><span class="mode-icon">'+icon('file')+'</span><h2>Theorieprüfung ablegen</h2><p>Beantworte die Prüfungsfragen ohne Rückmeldung. Die Abgabe wird verbindlich gespeichert und an die Fahrschule übermittelt.</p><div class="mode-features"><span>'+icon('check')+'Antworten vor der Abgabe ändern</span><span>'+icon('check')+'Auswertung nach dem Abschluss</span><span>'+icon('check')+count+' serverseitig ausgewählte Fragen · ohne Zeitlimit</span></div><button class="primary gold" data-action="start-exam" data-course="'+esc(activeCourseId)+'">Theorieprüfung starten '+icon('arrow')+'</button><p class="form-caption">Viel Erfolg bei deiner Theorieprüfung!</p></section></div><p class="exam-disclaimer">Theorieprüfungen werden serverseitig ausgewertet und an die Fahrschule übermittelt. Die fachliche Bewertung erfolgt durch die Fahrschule; praktische Prüfungen und Unterweisungen bleiben gesondert erforderlich.</p>';
 }
 const ROUND_QUESTION_LIMIT=20;
+const examQuestionCount=course=>course==='gabelstapler'?30:20;
+// Existing 20-question forklift attempts remain resumable after the upgrade.
+const validExamIds=(ids,course)=>Array.isArray(ids)&&(ids.length===examQuestionCount(course)||(course==='gabelstapler'&&ids.length===20))&&new Set(ids).size===ids.length&&ids.every(id=>question(id)?.course===course);
 const DAY_MS=86400000;
 // Adaptive spacing based only on the signed-in learner's saved, completed rounds.
 // Correct streaks are revisited after 1, 3, 7, 14, 30 and 60 days;
@@ -308,7 +311,7 @@ async function startRun(mode,topicId,courseId) {
     try{
       if(!await checkAccess())return;
       const a=await B.startExam(course,selectedLanguage);
-      if(!a?.id||a.course!==course||!Array.isArray(a.ids)||a.ids.length!==20||new Set(a.ids).size!==20||a.ids.some(id=>question(id)?.course!==course))throw Error('Prüfungsfragen nicht verfügbar.');
+      if(!a?.id||a.course!==course||!validExamIds(a.ids,course))throw Error('Prüfungsfragen nicht verfügbar.');
       // The server is authoritative. The same open attempt is resumed after reload.
       run={mode,course,ids:a.ids,index:0,answers:{},checked:[],at:a.started_at,attemptId:a.id,examLanguage:a.language};
       if(a.language!==selectedLanguage&&supportedLanguage(a.language)){await I18N.load(a.language);await ensureQuestionLocale(a.language);selectedLanguage=a.language;localStorage.setItem(LANGUAGE_STORE,a.language);}
@@ -564,10 +567,10 @@ function clearExamDraft(){try{localStorage.removeItem(examDraftKey());}catch{}}
 async function restoreExam(){
  if(B.me?.role!=='learner')return;
  const a=await B.openExam();if(!a)return;
- if(!Array.isArray(a.question_ids)||a.question_ids.length!==20||a.question_ids.some(id=>question(id)?.course!==a.course))throw Error('Prüfungsfragen fehlen');
+ if(!validExamIds(a.question_ids,a.course))throw Error('Prüfungsfragen fehlen');
  let draft={};try{draft=JSON.parse(localStorage.getItem(examDraftKey())||'{}');}catch{}
  const same=draft.id===a.id;const answers=Object.fromEntries(Object.entries(same&&draft.answers||{}).filter(([id,v])=>a.question_ids.includes(id)&&Number.isInteger(v)&&v>=0&&v<=2));
- run={mode:'exam',course:a.course,ids:a.question_ids,index:same&&Number.isInteger(draft.index)?Math.max(0,Math.min(19,draft.index)):0,answers,checked:[],at:a.started_at,attemptId:a.id,examLanguage:a.language};
+ run={mode:'exam',course:a.course,ids:a.question_ids,index:same&&Number.isInteger(draft.index)?Math.max(0,Math.min(a.question_ids.length-1,draft.index)):0,answers,checked:[],at:a.started_at,attemptId:a.id,examLanguage:a.language};
  activeCourseId=a.course;
  if(supportedLanguage(a.language))selectedLanguage=a.language;
  route='uebung';location.hash='uebung';
