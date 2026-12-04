@@ -258,3 +258,72 @@ main{max-width:1500px;padding:clamp(27px,3.6vw,51px) clamp(22px,4.2vw,68px) 56px
 .exam-start-layout .mode-card p{max-width:640px;flex:0 0 auto}
 .exam-start-layout .mode-card:hover{transform:none}
 @media(max-width:650px){.exam-start-layout .mode-card .primary{width:100%;justify-content:center}}
+
+
+/* Course imagery — a single visual language for all seven qualifications.
+   Titles remain real, translatable text. The original customer photo and all
+   learning, examination, access and progress actions remain untouched. */
+.qualification-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.qualification-card,.qualification-card.qualification-available{
+  --course-pad:clamp(20px,2.4vw,28px);
+  grid-column:auto;min-height:0;padding:var(--course-pad);border-radius:20px;
+  isolation:isolate;overflow:hidden;
+}
+.qualification-card.qualification-available{background:linear-gradient(145deg,#193c40,#244c4b)!important;border:1px solid #26494a}
+.qualification-card.qualification-available:before{display:none}
+.qualification-visual{
+  position:relative;display:flex;align-items:flex-end;aspect-ratio:16/9;
+  width:calc(100% + var(--course-pad) + var(--course-pad));
+  margin:calc(-1 * var(--course-pad)) calc(-1 * var(--course-pad)) 20px;
+  overflow:hidden;background:#1a3039;
+}
+.course-artwork{display:block;width:100%;height:100%;object-fit:cover}
+.qualification-visual .course-artwork{position:absolute;inset:0;object-position:center}
+.qualification-visual:after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(13,30,38,.78) 0%,rgba(13,30,38,.30) 62%,transparent 100%),linear-gradient(0deg,rgba(13,30,38,.82),transparent 74%);
+}
+.qualification-visual-title{position:relative;z-index:1;display:grid;gap:12px;width:100%;padding:clamp(18px,2.3vw,28px)}
+.qualification-visual-title .qualification-symbol{margin:0;width:38px;height:38px;border-radius:10px;background:#1a343bc9;color:#f4cc59;border:1px solid #ffffff30}
+.qualification-visual-title .qualification-symbol svg{width:21px;height:21px}
+.qualification-card .qualification-visual-title h2,.qualification-card.qualification-available .qualification-visual-title h2{
+  color:#fff;font-size:clamp(26px,3vw,39px);line-height:1.04;letter-spacing:-.035em;margin:0;
+  max-width:76%;overflow-wrap:break-word;text-shadow:0 2px 12px #0e222c99;
+}
+.qualification-card .qualification-top{margin:0 0 15px}
+.qualification-card.qualification-available>p{font-size:16px;line-height:1.5;margin:0 0 16px}
+.qualification-card .course-learning-progress{margin:4px 0 20px}
+.qualification-card.qualification-available .course-learning-progress>span{color:#d9e9e1}
+.qualification-card.qualification-available .course-learning-progress-track{background:#ffffff24}
+.qualification-card.qualification-available .course-learning-progress-track>span{background:#efca65}
+.qualification-card .qualification-footer{margin-top:auto;gap:12px}
+.qualification-card.qualification-available .qualification-footer .text-link{color:#f3e3b8}
+.qualification-card .qualification-footer+.form-caption{font-size:12px;line-height:1.45;margin:18px 0 0;overflow-wrap:anywhere}
+.qualification-card .form-caption a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.course-home-row .course-thumbnail{
+  width:clamp(66px,7vw,100px);height:auto;aspect-ratio:3/2;
+  flex-shrink:0;position:relative;overflow:hidden;border-radius:9px;background:#24484a;color:#f4cc59;
+}
+.course-thumbnail .course-artwork{position:absolute;inset:0;object-position:76% 50%}
+.course-home-row .course-home-link{flex-shrink:0}
+@media(max-width:900px){
+  .qualification-grid{gap:16px}
+  .qualification-card .qualification-visual-title h2,.qualification-card.qualification-available .qualification-visual-title h2{max-width:84%;font-size:clamp(24px,3.8vw,33px)}
+  .qualification-card .qualification-footer{align-items:flex-start}
+  .qualification-card .qualification-cta{width:100%}
+}
+@media(max-width:700px){
+  .qualification-grid{grid-template-columns:minmax(0,1fr);gap:16px}
+  .qualification-card,.qualification-card.qualification-available{--course-pad:20px}
+  .qualification-visual{margin-bottom:18px}
+  .qualification-visual-title{padding:18px;gap:8px}
+  .qualification-visual-title .qualification-symbol{width:32px;height:32px}
+  .qualification-visual-title .qualification-symbol svg{width:19px;height:19px}
+  .qualification-card .qualification-visual-title h2,.qualification-card.qualification-available .qualification-visual-title h2{font-size:clamp(25px,6.6vw,35px);max-width:88%}
+  .course-home-row .course-thumbnail{width:68px;border-radius:8px}
+  .course-home-row .topic-title{font-size:18px}
+}
+@media(max-width:360px){
+  .course-home-row .course-thumbnail{width:54px}
+  .qualification-card .qualification-visual-title h2,.qualification-card.qualification-available .qualification-visual-title h2{font-size:23px}
+}

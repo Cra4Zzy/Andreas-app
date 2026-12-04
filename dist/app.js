@@ -181,11 +181,15 @@ function languageStatus() {
   return `<aside class="language-status"><span class="language-status-icon" aria-hidden="true">🌐</span><div><strong>${esc(I18N.t(180))}</strong><p>${esc(I18N.t(8))}</p></div><button class="text-link" data-action="language">${esc(tr('change'))}</button></aside>`;
 }
 
+// Decorative course artwork is separate from the learning and examination question bank.
+function courseArtwork(course, variant) {
+  return '<img class="course-artwork course-artwork--'+variant+'" src="./assets/courses/'+esc(course.id)+'.webp" width="1279" height="720" alt="" loading="lazy" decoding="async">';
+}
 function topicRows() {
   return COURSES.map((course,i) =>
     '<div class="topic-row course-home-row '+(course.active?'course-home-active':'course-home-pending')+'">'+
      '<span class="course-home-number">'+String(i+1).padStart(2,'0')+'</span>'+
-     '<span class="topic-symbol '+course.color+'">'+icon(course.icon)+'</span>'+
+     '<span class="topic-symbol course-thumbnail '+course.color+'">'+icon(course.icon)+courseArtwork(course,'thumb')+'</span>'+
      '<span class="course-home-copy"><strong class="topic-title">'+esc(course.name)+'</strong><small>'+courseProgress(course.id).done+' von '+courseProgress(course.id).total+' richtig beantwortet</small></span>'+
      (course.active
       ?'<button type="button" class="course-home-link" data-action="start-learn" data-course="'+esc(course.id)+'" aria-label="'+esc(course.name)+' üben">'+icon('arrow')+'</button>'
@@ -205,9 +209,8 @@ function home() {
 function learning() {
  const cards=COURSES.map((course,i)=>
  '<article class="qualification-card '+(course.active?'qualification-available':'qualification-upcoming')+'">'+
+ '<div class="qualification-visual">'+courseArtwork(course,'hero')+'<div class="qualification-visual-title"><div class="qualification-symbol '+course.color+'">'+icon(course.icon)+'</div><h2>'+esc(course.name)+'</h2></div></div>'+
  '<div class="qualification-top"><span class="qualification-index">0'+(i+1)+' / '+String(COURSES.length).padStart(2,'0')+'</span><span class="qualification-badge '+(course.active?'live':'upcoming')+'">'+(courseQuestions(course.id).length+' Fragen im Pool')+'</span></div>'+
- '<div class="qualification-symbol '+course.color+'">'+icon(course.icon)+'</div>'+
- '<h2>'+esc(course.name)+'</h2>'+
  '<p>'+esc(course.desc)+'</p>'+ 
  '<div class="course-learning-progress"><span>'+courseProgress(course.id).done+' von '+courseProgress(course.id).total+' Fragen richtig beantwortet</span><div class="course-learning-progress-track" role="progressbar" aria-label="'+esc(course.name)+' richtig beantwortete Fragen" aria-valuemin="0" aria-valuemax="'+courseProgress(course.id).total+'" aria-valuenow="'+courseProgress(course.id).done+'"><span style="width:'+Math.round(courseProgress(course.id).done/Math.max(1,courseProgress(course.id).total)*100)+'%"></span></div></div>'+
  '<div class="qualification-footer">'+(course.active

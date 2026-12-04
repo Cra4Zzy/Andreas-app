@@ -196,10 +196,13 @@ jobs:
           cmp -s website/downloads/android-live.json live-android-meta.json
           curl -fsSL --retry 3 --max-time 20 'https://app.gabelstaplerfahrschule-andreas.de/?sha='$GITHUB_SHA -o live-landing.html
           cmp -s website/index.html live-landing.html
-          for file in index.html konto.html pruefung.html app.js sw.js verwaltung.html admin-workspace.css nachweise.html portal.js frontend-updates.js; do
+          for file in index.html konto.html pruefung.html app.js sw.js experience.css verwaltung.html admin-workspace.css nachweise.html portal.js frontend-updates.js; do
             curl -fsSL --retry 3 --retry-delay 2 --max-time 20 \
               -H 'Cache-Control: no-cache' "$base/$file?sha=$GITHUB_SHA" -o "live-$file"
             cmp -s "website/dist/$file" "live-$file" || { echo "::error::Live $file does not match the release"; exit 1; }
           done
-
-
+          for course in gabelstapler hebebuehnen krane lasten bagger ladungssicherung abseilen; do
+            file="assets/courses/$course.webp"
+            curl -fsSL --retry 3 --max-time 20 -H 'Cache-Control: no-cache' "$base/$file?sha=$GITHUB_SHA" -o "live-course-$course.webp"
+            cmp -s "website/dist/$file" "live-course-$course.webp" || { echo "::error::Live course image $course does not match the release"; exit 1; }
+          done
