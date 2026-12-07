@@ -42,6 +42,15 @@ async function main(){
    const annual=await PDFDocument.load(await S.createPDF(p.name,'Jährliche Unterweisung',record,signature,false,c.label));
    assert.equal(annual.getTitle(),'Abbate – Jährliche Unterweisung');
  }
- console.log('20 PDF generation cases passed (6 new, 14 existing); synthetic data, no issuance or mail.');
+ for(const field of C.annualSubjects.filter(f=>f.label.includes('Zusatzausbildung Stufe 2'))){
+   for(const draft of [true,false]){
+     movements.length=0;
+     const pdf=await PDFDocument.load(await S.createPDF(p.name,'Jährliche Unterweisung',record,signature,draft,field.label));
+     assert.equal(pdf.getTitle(),'Abbate – Jährliche Unterweisung');
+     assert.equal(pdf.getPageCount(),1);
+     assert.ok(movements.some(m=>m.text==='Jährliche Unterweisung – '+field.label));
+   }
+ }
+ console.log('36 PDF generation cases passed; synthetic data, no issuance or mail.');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

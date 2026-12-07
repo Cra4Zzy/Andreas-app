@@ -16,7 +16,9 @@
   const fields=Object.freeze(courses.filter(c=>!c.kind));
   const annualPrefix='Jährliche Unterweisung · ';
   const annualSuffix=' · Unterweisungsnachweis';
-  const annualField=title=>fields.find(c=>title===annualPrefix+c.label+annualSuffix);
+  const stage2=Object.freeze({id:'zusatzausbildung-stufe-2',label:'Zusatzausbildung Stufe 2'});
+  const annualSubjects=Object.freeze([...fields,stage2,...fields.map(c=>Object.freeze({id:c.id+'+stufe2',label:c.label+' + '+stage2.label,parts:[c,stage2]}))]);
+  const annualField=title=>annualSubjects.find(c=>title===annualPrefix+c.label+annualSuffix);
   const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format(new Date());
   const dateOK=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'')&&!isNaN(Date.parse(v+'T12:00:00Z'))&&new Date(v+'T12:00:00Z').toISOString().slice(0,10)===v;
   function prepare(person,values,asOf=today()){
@@ -28,8 +30,12 @@
     if(!course)throw Error('Bitte den Ausbildungsbereich auswählen.');
     if(!dateOK(values.completedAt)||values.completedAt>asOf)throw Error('Bitte das tatsächliche Datum angeben; es darf nicht in der Zukunft liegen.');
     if(!['none','email'].includes(values.notification))throw Error('Bitte eine Versandoption auswählen.');
-    const field=course.kind==='instruction'?fields.find(c=>c.id===values.field):null;
-    if(course.kind==='instruction'&&!field)throw Error('Bitte den unterwiesenen Fachbereich auswählen.');
+    const annual=course.kind==='instruction';
+    const baseField=annual?fields.find(c=>c.id===values.field):null;
+    const extra=annual&&values.annualStage2==='yes';
+    if(annual&&values.field&&!baseField)throw Error('Bitte einen gültigen Fachbereich auswählen.');
+    const field=annual?annualSubjects.find(c=>c.id===(extra?(baseField?baseField.id+'+stufe2':stage2.id):baseField?.id)):null;
+    if(annual&&!field)throw Error('Bitte einen Fachbereich oder Zusatzausbildung Stufe 2 auswählen.');
     const accountEmail=String(person.email||'').trim();
     const email=values.notification==='email'&&values.recipientEmail!==undefined?String(values.recipientEmail).trim():accountEmail;
     const alternateRecipient=values.notification==='email'&&email.toLowerCase()!==accountEmail.toLowerCase();
@@ -71,10 +77,12 @@
     for(const r of records){
       const field=annualField(r.title);
       if(!field||r.kind!=='instruction'||r.outcome!=='attended'||r.revokedAt||!dateOK(r.completedAt)||r.completedAt>asOf)continue;
-      const key=JSON.stringify([r.student,field.id]);
-      if(!latest.has(key)||latest.get(key).completedAt<r.completedAt)latest.set(key,{...r,field:field.label});
+      for(const subject of field.parts||[field]){
+        const key=JSON.stringify([r.student,subject.id]);
+        if(!latest.has(key)||latest.get(key).completedAt<r.completedAt)latest.set(key,{...r,field:subject.label});
+      }
     }
     return [...latest.values()].map(r=>({...r,due:nextDue(r.completedAt)})).map(r=>({...r,days:(Date.parse(r.due+'T00:00:00Z')-Date.parse(asOf+'T00:00:00Z'))/86400000})).filter(r=>r.days<=windowDays).sort((a,b)=>a.due.localeCompare(b.due));
   }
-  const api=Object.freeze({courses,fields,annualField,today,prepare,prepareSelection,nextDue,reminders,templates,specialRecord});if(typeof module!=='undefined'&&module.exports)module.exports=api;root.ABBATE_CERTIFICATES=api;
+  const api=Object.freeze({courses,fields,annualSubjects,annualField,today,prepare,prepareSelection,nextDue,reminders,templates,specialRecord});if(typeof module!=='undefined'&&module.exports)module.exports=api;root.ABBATE_CERTIFICATES=api;
 })(globalThis);

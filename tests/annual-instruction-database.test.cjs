@@ -20,8 +20,14 @@ test('annual certificate migration: actual PostgreSQL trigger behavior in an iso
  const issue=id=>db.query('insert into public.abbate_certificates values($1,null)',[id]);
  const a=await completion(1,annual,'refresher','attended'), b=await completion(2,exam,'exam','passed');
  await issue(a);await issue(b);
+ const stage='10000000-0000-4000-8000-000000000006',combined='10000000-0000-4000-8000-000000000007';
+ for(const [id,title] of [[stage,'Jährliche Unterweisung · Zusatzausbildung Stufe 2 · Unterweisungsnachweis'],[combined,'Jährliche Unterweisung · Fahr- und Steuerpersonal / Gabelstaplerfahrer + Zusatzausbildung Stufe 2 · Unterweisungsnachweis']])await db.query('insert into public.abbate_courses values($1,$2,$3)',[id,school,title]);
+ const st=await completion(8,stage,'refresher','attended'),co=await completion(9,combined,'refresher','attended');
+ await issue(st);await issue(co);
+ await db.query('update public.abbate_completions set outcome=outcome where id=$1',[co]);
+ assert.equal((await db.query('select invalidated_at from public.abbate_certificates where completion_id=$1',[co])).rows[0].invalidated_at,null);
  for(const [i,c,k,o,r] of [[3,annual,'refresher','failed',null],[4,other,'refresher','attended',null],[5,exam,'exam','failed',null],[6,annual,'refresher','attended','2026-11-18T12:00:00Z'],[7,annual,'training','attended',null]]){const id=await completion(i,c,k,o,r);await assert.rejects(issue(id),/Completion not eligible/);}
- assert.equal((await db.query('select count(*)::int as n from public.abbate_certificates')).rows[0].n,2);
+ assert.equal((await db.query('select count(*)::int as n from public.abbate_certificates')).rows[0].n,4);
  await db.query('update public.abbate_completions set outcome=outcome where id=$1',[a]);
  assert.equal((await db.query('select invalidated_at from public.abbate_certificates where completion_id=$1',[a])).rows[0].invalidated_at,null);
  await db.query("update public.abbate_completions set outcome='failed' where id=$1",[a]);
