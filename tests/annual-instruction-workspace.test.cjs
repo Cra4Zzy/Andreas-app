@@ -32,3 +32,18 @@ test('both forms share the existing PDF confirmation but cannot issue another fo
  assert.match(portal,/\['certificate-form','annual-certificate-form'\]\.includes\(form\.id\)/);
  assert.match(portal,/action:'preview'/);assert.match(portal,/action:'issue'/);
 });
+
+test('certificate pages use a consistent cache revision for the shared portal and certificate model',()=>{
+ const pages=['verwaltung','nachweise','konto'].map(name=>fs.readFileSync('dist/'+name+'.html','utf8'));
+ const version=(html,name)=>{
+  const match=html.match(new RegExp(name.replaceAll('.','\\.')+'\\?v=(\\d+)(?:&amp;|")'));
+  assert.ok(match,'Version missing: '+name);
+  return Number(match[1]);
+ };
+ const versions=pages.map(html=>version(html,'portal.js'));
+ assert.ok(versions[0]>=25,'Separated certificate forms require portal revision 25 or newer');
+ assert.ok(versions.every(v=>v===versions[0]),'All portal pages must load the same revision');
+ const models=pages.slice(0,2).map(html=>version(html,'certificate-model.js'));
+ assert.ok(models[0]>=8&&models[0]===models[1],'Admin and participant must use the same Stage 2 model');
+ assert.ok(version(pages[0],'admin-workspace.css')>=23,'Annual section requires updated disclosure styles');
+});
