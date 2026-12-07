@@ -212,7 +212,7 @@ Deno.serve(async req=>{
     return json({signatureReady:true,mailReady:mailReady()});
    }
    const {data:sig}=await admin.storage.from(bucket).download(signaturePath(m.school_id));
-   return json({signatureReady:!!sig,mailReady:mailReady(),templatesV2:true,practiceV1:true,resendV1:true,reissueV1:true,testMailV1:true});
+   return json({signatureReady:!!sig,mailReady:mailReady(),templatesV2:true,practiceV1:true,resendV1:true,reissueV1:true,testMailV1:true,annualStage2V1:true});
   }
   if(action==="test_mail"){
    const m=members.find((m:any)=>m.school_id===body.school&&active(m));

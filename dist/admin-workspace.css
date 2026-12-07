@@ -422,3 +422,13 @@ body[data-view=admin] .portal-stats>button[aria-pressed=true]{outline:2px solid 
 body[data-view=admin] .portal-stats>button:focus-visible{outline:3px solid #327655;outline-offset:3px}
 
 .cert-exam-choice{min-width:0;border:1px solid var(--ad-line);border-radius:12px;padding:12px 14px;margin:0}.cert-exam-choice[hidden]{display:none}.cert-exam-choice legend{font-weight:700;padding:0 5px}.cert-exam-choice label{display:flex;align-items:center;gap:8px;margin:6px 0}.cert-exam-choice .portal-hint{margin:6px 0 0}
+
+/* Annual instruction is a separate, accessible workflow. */
+body[data-view=admin] #annual-certificate-section-content{display:none}
+body[data-view=admin] #annual-certificate-section-content.is-open{display:block}
+body[data-view=admin] #annual-certificate-preview{min-width:0}
+body[data-view=admin] .annual-stage2-option{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border:1px solid #c8d4c8;border-radius:10px;background:#f6f8f2;cursor:pointer}
+body[data-view=admin] .annual-stage2-option:has(input:checked){background:#e5eee4;border-color:#37675a}
+body[data-view=admin] .annual-stage2-option:has(input:disabled){opacity:.75;cursor:default}
+body[data-view=admin] .annual-stage2-option input{flex-shrink:0;margin-top:3px}
+body[data-view=admin] .annual-stage2-option small{display:block;margin-top:4px;font-weight:400}

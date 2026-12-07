@@ -23,5 +23,5 @@ test('certificate preview stays mounted on changes and rendering errors',()=>{
  assert.doesNotMatch(part,/replaceChildren\(\)|replaceWith\(|\.remove\(\)/);
  assert.match(p,/<section class="cert-panel admin-section"/);
  assert.doesNotMatch(p,/<details class="cert-panel admin-section"/);
- assert.match(p,/!document\.querySelector\('#certificate-preview\[data-abbate-update-block\]'\)/);
+ assert.match(p,/!document\.querySelector\('\[data-certificate-preview\]\[data-abbate-update-block\]'\)/);
 });
