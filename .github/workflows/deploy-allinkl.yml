@@ -206,3 +206,7 @@ jobs:
             curl -fsSL --retry 3 --max-time 20 -H 'Cache-Control: no-cache' "$base/$file?sha=$GITHUB_SHA" -o "live-course-$course.webp"
             cmp -s "website/dist/$file" "live-course-$course.webp" || { echo "::error::Live course image $course does not match the release"; exit 1; }
           done
+          for file in g-fahrweg-fluessigkeit.webp g-hydraulik-detail.webp hub-steuerung-detail.webp hub-arbeitskorb-werkzeug.webp kran-haken-detail.webp lasten-etikett-detail.webp bagger-schnellwechsler-detail.webp ladung-ratsche-etikett.webp abseilen-ausruestung-detail.webp; do
+            curl -fsSL --retry 3 --max-time 20 -H 'Cache-Control: no-cache' "$base/assets/quiz/premium/$file?sha=$GITHUB_SHA" -o "live-quiz-$file"
+            cmp -s "website/dist/assets/quiz/premium/$file" "live-quiz-$file" || { echo "::error::Live quiz image $file does not match the release"; exit 1; }
+          done

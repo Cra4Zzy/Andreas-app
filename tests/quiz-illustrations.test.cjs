@@ -10,7 +10,9 @@ const riggingMap={"a-neigungswinkel":"lasten","l-spreizwinkel":"lasten","l2-trag
 const app=read('dist/app.js'),html=read('dist/index.html'),sw=read('dist/sw.js'),css=read('dist/experience.css');
 const scope={};for(const path of ['dist/practice-bank.js','dist/practice-expansion.js','dist/practice-expansion-final.js'])vm.runInNewContext(read(path),scope);
 const prefix=app.slice(app.indexOf('const QUIZ_ILLUSTRATIONS ='),app.indexOf('function quizView() {'));
-const {map,render}=new Function('esc','I18N',prefix+'return {map:QUIZ_ILLUSTRATIONS,render:questionIllustration};')(v=>String(v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'),{t:()=> 'Vorschau'});
+const {map,additional,renderAll}=new Function('esc','I18N',prefix+'return {map:QUIZ_ILLUSTRATIONS,additional:QUIZ_ADDITIONAL_ILLUSTRATIONS,renderAll:questionIllustration};')(v=>String(v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'),{t:()=> 'Vorschau'});
+// Keep the complete original ID/asset regression assertions; test the extension separately.
+const render=(q,large=false)=>Object.hasOwn(map,q?.id)?renderAll(q,large):'';
 test('175 illustrated questions use approved IDs across all seven categories',()=>{
  assert.equal(Object.keys(map).length,175);
  const questions=scope.ABBATE_PRACTICE_BANK.questions;assert.equal(questions.length,350);
@@ -37,7 +39,7 @@ test('175 illustrated questions use approved IDs across all seven categories',()
  assert.equal(render(null),'');
 });
 test('pilot is optional in all learning modes and does not modify answers',()=>{
- assert.match(app,/\$\{questionIllustration\(q\)\}<div class="answers"/);
+ assert.match(app,/\$\{questionIllustration\(q,false,run.mode,checked\)\}<div class="answers"/);
  assert.match(app,/action==='quiz-illustration'&&run&&route==='uebung'/);
  assert.match(app,/if\(illustration\)modal\(esc\(I18N\.t\(10\)\),illustration\)/);
  assert.match(css,/\.question-illustration img,\.question-illustration-large img\{[^}]*height:auto/);
@@ -78,3 +80,34 @@ test('25 crane questions use ten cached illustrations and remain isolated from o
 test('25 cargo questions use ten cached illustrations and remain isolated from other categories',()=>{const qs=scope.ABBATE_PRACTICE_BANK.questions.filter(q=>q.course==='ladungssicherung');assert.equal(qs.length,50);assert.deepEqual(Array.from(qs.filter(q=>render(q)),q=>q.id).sort(),cargoIds);const urls=[...new Set(cargoIds.map(id=>map[id]))];assert.equal(urls.length,10);const cached=JSON.parse(sw.match(/const ASSETS=(\[[^\n]+\]);/)[1]);for(const url of urls)assert.equal(cached.filter(a=>a===url).length,1);for(const id of cargoIds){const q=qs.find(q=>q.id===id);assert.match(render(q),/width="1120" height="630"/);assert.match(render(q,true),/question-illustration-large/);for(const course of ['lasten','hebebuehnen','gabelstapler','bagger','krane','abseilen'])assert.equal(render({...q,course}),'');}});
 
 test('25 rope questions use eleven cached illustrations and all seven categories have 25 illustrated questions',()=>{const qs=scope.ABBATE_PRACTICE_BANK.questions.filter(q=>q.course==='abseilen');assert.equal(qs.length,50);assert.deepEqual(Array.from(qs.filter(q=>render(q)),q=>q.id).sort(),ropeIds);const urls=[...new Set(ropeIds.map(id=>map[id]))];assert.equal(urls.length,11);const cached=JSON.parse(sw.match(/const ASSETS=(\[[^\n]+\]);/)[1]);for(const url of urls)assert.equal(cached.filter(a=>a===url).length,1);for(const id of ropeIds){const q=qs.find(q=>q.id===id);assert.match(render(q),/width="1120" height="630"/);assert.match(render(q,true),/question-illustration-large/);for(const course of ['lasten','hebebuehnen','gabelstapler','bagger','krane','ladungssicherung'])assert.equal(render({...q,course}),'');}for(const course of ['lasten','hebebuehnen','gabelstapler','bagger','krane','ladungssicherung','abseilen'])assert.equal(scope.ABBATE_PRACTICE_BANK.questions.filter(q=>q.course===course&&render(q)).length,25);});
+
+test('additional illustrations map only to genuine unillustrated question IDs and cached WebP assets',()=>{
+ const qs=scope.ABBATE_PRACTICE_BANK.questions;
+ assert.equal(Object.keys(additional).length,63);
+ const originalAndAdditional=new Set([...Object.keys(map),...Object.keys(additional)]);
+ assert.equal(originalAndAdditional.size,238);
+ const urls=new Set();
+ for(const [id,a] of Object.entries(additional)){
+  const q=qs.find(q=>q.id===id);
+  assert.ok(q,id);assert.equal(q.course,a.course,id);assert.equal(Object.hasOwn(map,id),false,id);
+  const bytes=fs.readFileSync('dist/'+a.src.slice(2));
+  assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');
+  assert.ok(sw.includes(JSON.stringify(a.src)));
+  const learn=renderAll(q,false,'learn',true);
+  assert.match(learn,/data-action="quiz-illustration"/);
+  assert.ok(learn.includes('width="'+a.size[0]+'" height="'+a.size[1]+'"'));
+  assert.match(renderAll(q,true,'learn',true),/question-illustration-large/);
+  assert.equal(renderAll({...q,course:'other'},true,'learn',true),'');
+  if(a.afterAnswer){
+   assert.equal(renderAll(q,false,'learn',false),'');
+   assert.equal(renderAll(q,false,'exam',false),'');
+   assert.equal(renderAll(q,true,'exam',true),'');
+  }else{
+   assert.match(renderAll(q,false,'exam',false),/data-action="quiz-illustration"/);
+  }
+  if(a.symbol){urls.add(a.src);assert.match(learn,/Symbolbild · keine Bedienungsanleitung/);}
+ }
+ assert.equal(urls.size,9);
+ assert.equal(qs.filter(q=>renderAll(q,false,'learn',true)).length,238);
+ for(const course of ['gabelstapler','hebebuehnen','krane','lasten','bagger','ladungssicherung','abseilen'])assert.ok(qs.filter(q=>q.course===course&&renderAll(q,false,'learn',true)).length>25,course);
+});
