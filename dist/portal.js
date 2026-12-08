@@ -667,7 +667,11 @@
       bytesTotal+=bytes.length;
       if(bytesTotal>512*1024*1024)throw Error('Das Archiv überschreitet 512 MB. Bitte den Export aufteilen.');
       let name=certificateFilename({name:r.name},r,r.reference);
-      if(names.has(name.toLowerCase()))name=name.slice(0,-4)+'_'+r.id+'.pdf';
+      if(names.has(name.toLowerCase())){
+        const suffix='_'+r.id+'.pdf',chars=Array.from(name.slice(0,-4)),encoder=new TextEncoder();
+        while(encoder.encode(chars.join('')+suffix).length>255)chars.pop();
+        name=chars.join('')+suffix;
+      }
       if(names.has(name.toLowerCase()))throw Error('Doppelte Zertifikatskennung.');
       names.add(name.toLowerCase());entries.push({name,bytes});
       manifest.push({dateiname:name,teilnehmer:r.name,nachweis:r.title,referenz:r.reference,durchgefuehrtAm:r.completedAt,ausgestelltAm:r.issuedAt});

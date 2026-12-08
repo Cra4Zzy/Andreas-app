@@ -48,3 +48,11 @@ test('bulk export is admin-only, fresh and independent of search filters, and ne
  assert.doesNotMatch(exportCode,/filterIssuedCertificates|action:'delete'|action:'mail'|\.delete\(/);
  assert.match(portal,/data-cert-export-all/);
 });
+
+test('colliding names are disambiguated even for long multibyte names',async()=>{
+ const person='界'.repeat(120),title='界'.repeat(200),reference='AB-1';
+ const records=[{...rows[0],id:'11111111-1111-4111-8111-111111111111',name:person,title,reference},{...rows[1],id:'22222222-2222-4222-8222-222222222222',name:person,title,reference}];
+ const files=await unpack(await buildCertificateArchive(records,async r=>response(r)));
+ const names=[...files.keys()].filter(x=>x.endsWith('.pdf'));
+ assert.equal(names.length,2);assert.ok(names.every(x=>Buffer.byteLength(x)<=255));assert.notEqual(names[0],names[1]);
+});
