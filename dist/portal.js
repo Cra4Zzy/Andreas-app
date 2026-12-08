@@ -611,19 +611,113 @@
     renderCertificateOverview();
     dialog.querySelector('.admin-cert-overview-body').scrollTop=0;
   }
+  // Standard uncompressed ZIP (UTF-8 names, CRC32, local headers and central directory).
+  // PDF payloads are already compressed; no external ZIP library or data transfer is needed.
+  function certificateZip(entries,stamp=new Date()){
+    const encoder=new TextEncoder(),table=new Uint32Array(256);
+    for(let i=0;i<256;i++){let c=i;for(let j=0;j<8;j++)c=c&1?(0xedb88320^(c>>>1)):c>>>1;table[i]=c>>>0;}
+    const crc=bytes=>{let c=0xffffffff;for(const b of bytes)c=table[(c^b)&255]^(c>>>8);return (c^0xffffffff)>>>0;};
+    const year=Math.max(1980,Math.min(2107,stamp.getFullYear()));
+    const date=((year-1980)<<9)|((stamp.getMonth()+1)<<5)|stamp.getDate(),time=(stamp.getHours()<<11)|(stamp.getMinutes()<<5)|(stamp.getSeconds()>>1);
+    const files=[],central=[],names=new Set();let offset=0,centralSize=0;
+    if(!entries.length||entries.length>65535)throw Error('Ungültige Anzahl an Archivdateien.');
+    for(const entry of entries){
+      if(typeof entry.name!=='string'||!entry.name||/[\\/\x00-\x1f]/.test(entry.name)||entry.name==='.'||entry.name==='..')throw Error('Ungültiger Archiv-Dateiname.');
+      const key=entry.name.normalize('NFC').toLowerCase();
+      if(names.has(key))throw Error('Doppelter Archiv-Dateiname.');names.add(key);
+      const name=encoder.encode(entry.name),data=entry.bytes;
+      if(!(data instanceof Uint8Array)||name.length>255||data.length>0xffffffff||offset+30+name.length+data.length>0xffffffff)throw Error('Archiv ist zu groß.');
+      const checksum=crc(data),local=new Uint8Array(30),lv=new DataView(local.buffer);
+      lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint16(6,0x0800,true);lv.setUint16(10,time,true);lv.setUint16(12,date,true);
+      lv.setUint32(14,checksum,true);lv.setUint32(18,data.length,true);lv.setUint32(22,data.length,true);lv.setUint16(26,name.length,true);
+      const head=new Uint8Array(46),cv=new DataView(head.buffer);
+      cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x0800,true);cv.setUint16(12,time,true);cv.setUint16(14,date,true);
+      cv.setUint32(16,checksum,true);cv.setUint32(20,data.length,true);cv.setUint32(24,data.length,true);cv.setUint16(28,name.length,true);cv.setUint32(42,offset,true);
+      files.push(local,name,data);central.push(head,name);offset+=local.length+name.length+data.length;centralSize+=head.length+name.length;
+    }
+    if(offset+centralSize+22>0xffffffff)throw Error('Archiv ist zu groß.');
+    const end=new Uint8Array(22),ev=new DataView(end.buffer);
+    ev.setUint32(0,0x06054b50,true);ev.setUint16(8,entries.length,true);ev.setUint16(10,entries.length,true);ev.setUint32(12,centralSize,true);ev.setUint32(16,offset,true);
+    return new Blob([...files,...central,end],{type:'application/zip'});
+  }
+  async function freshCertificateArchiveRows(){
+    const snapshot=await B.state();
+    if(snapshot.me?.role!=='admin'||snapshot.me.id!==state.me?.id||snapshot.me.school!==state.me?.school)throw Error('Administrator-Zugang erforderlich.');
+    const ids=snapshot.completions.filter(r=>certificateEligible(r)&&!r.revokedAt).map(r=>r.id),stored=new Map();
+    for(let i=0;i<ids.length;i+=100){
+      const batch=ids.slice(i,i+100),result=await certCall({action:'list',ids:batch});
+      if(!Array.isArray(result?.certificates))throw Error('Zertifikatsliste konnte nicht vollständig geladen werden.');
+      for(const row of result.certificates){
+        if(!batch.includes(row.completion_id)||stored.has(row.completion_id))throw Error('Zertifikatsliste ist inkonsistent.');
+        stored.set(row.completion_id,row);
+      }
+    }
+    return issuedCertificateRows(snapshot,stored);
+  }
+  async function buildCertificateArchive(rows,fetchPDF,progress,stamp=new Date()){
+    if(!rows.length)throw Error('Keine gültigen ausgestellten Zertifikate vorhanden.');
+    if(rows.length>=65535)throw Error('Zu viele Zertifikate für eine ZIP-Datei.');
+    const entries=[],manifest=[],names=new Set();let bytesTotal=0;
+    for(const r of rows){
+      if(!r.name||r.name==='Teilnehmer nicht verfügbar')throw Error('Teilnehmername fehlt für '+r.reference+'. Export abgebrochen.');
+      const data=await fetchPDF(r);
+      if(!data?.pdf||data.reference!==r.reference||data.issuedAt!==r.issuedAt)throw Error('Zertifikat '+r.reference+' wurde geändert oder fehlt. Export bitte erneut starten.');
+      const bytes=Uint8Array.from(atob(data.pdf),x=>x.charCodeAt(0));
+      if(bytes.length<5||String.fromCharCode(...bytes.slice(0,5))!=='%PDF-')throw Error('Ungültige PDF für '+r.reference+'. Export abgebrochen.');
+      bytesTotal+=bytes.length;
+      if(bytesTotal>512*1024*1024)throw Error('Das Archiv überschreitet 512 MB. Bitte den Export aufteilen.');
+      let name=certificateFilename({name:r.name},r,r.reference);
+      if(names.has(name.toLowerCase()))name=name.slice(0,-4)+'_'+r.id+'.pdf';
+      if(names.has(name.toLowerCase()))throw Error('Doppelte Zertifikatskennung.');
+      names.add(name.toLowerCase());entries.push({name,bytes});
+      manifest.push({dateiname:name,teilnehmer:r.name,nachweis:r.title,referenz:r.reference,durchgefuehrtAm:r.completedAt,ausgestelltAm:r.issuedAt});
+      progress?.(entries.length,rows.length);
+    }
+    const overview={format:1,erstelltAm:stamp.toISOString(),anzahl:manifest.length,umfang:'Alle gültigen ausgestellten Zertifikate; kein vollständiger Datenbankexport.',zertifikate:manifest};
+    entries.push({name:'Archivuebersicht.json',bytes:new TextEncoder().encode(JSON.stringify(overview,null,2))});
+    return certificateZip(entries,stamp);
+  }
+  let certificateArchiveBusy=false;
+  async function exportAllCertificates(){
+    if(view!=='admin'||state.me?.role!=='admin'||certificateArchiveBusy)return;
+    const dialog=root.querySelector('#certificate-overview'),button=dialog?.querySelector('[data-cert-export-all]');
+    if(!button||button.disabled)return;
+    certificateArchiveBusy=true;button.disabled=true;
+    const status=message=>{const el=root.querySelector('#cert-export-status');if(el)el.textContent=message;};
+    try{
+      status('Aktuelle Zertifikatsliste wird geladen …');
+      const rows=await freshCertificateArchiveRows();
+      if(!rows.length)throw Error('Keine gültigen ausgestellten Zertifikate vorhanden.');
+      if(!confirm(rows.length+' gültige Zertifikate mit personenbezogenen Daten als ZIP herunterladen? Bitte geschützt speichern. Es wird nichts gelöscht.')){status('Export abgebrochen.');return;}
+      const stamp=new Date();
+      const zip=await buildCertificateArchive(rows,r=>certCall({action:'download',completionId:r.id,confirmed:true}),(n,total)=>status(n+' von '+total+' PDFs geladen …'),stamp);
+      status('Vollständigkeit wird geprüft …');
+      const current=await freshCertificateArchiveRows();
+      const key=records=>JSON.stringify(records.map(r=>[r.id,r.reference,r.name,r.title,r.completedAt,r.issuedAt]).sort((a,b)=>a[0].localeCompare(b[0])));
+      if(key(current)!==key(rows))throw Error('Das Archiv wurde während des Exports geändert. Bitte erneut herunterladen.');
+      const url=URL.createObjectURL(zip),a=document.createElement('a');
+      a.href=url;a.download='Abbate-Zertifikatsarchiv_'+new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format(stamp)+'_'+rows.length+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+      status(rows.length+' PDFs vollständig zusammengestellt. Bitte den Download und das entpackte Archiv kontrollieren.');
+      notice('ZIP-Archiv mit '+rows.length+' Zertifikaten erstellt.');
+    }catch(error){status('Kein ZIP erstellt: '+String(error?.message||'Export fehlgeschlagen.'));notice('Zertifikatsexport fehlgeschlagen. Bitte erneut versuchen.');}
+    finally{certificateArchiveBusy=false;const current=root.querySelector('[data-cert-export-all]');if(current)current.disabled=!!certStatus.listUnavailable||!issuedCertificateRows(state,certRecords).length;}
+  }
   function certificateOverview(){
     if(state.me?.role!=='admin')return '';
-    return '<dialog id="certificate-overview" class="admin-cert-overview" aria-labelledby="certificate-overview-title"><header class="admin-cert-overview-header"><div><span class="portal-eyebrow">Nachweisarchiv</span><h2 id="certificate-overview-title">Zertifikate &amp; Abschlüsse</h2><p>Schulungen, Prüfungen und ausgestellte Zertifikate im Überblick.</p></div><form method="dialog" id="cert-overview-dismiss" class="admin-overview-dismiss"><button type="submit" class="admin-viewer-close" data-cert-overview-close aria-label="Übersicht schließen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form></header><div class="admin-cert-overview-body"><div class="admin-overview-switch" role="group" aria-label="Übersichtsbereich"><button type="button" data-overview-mode="certificates" aria-pressed="true">Ausgestellte Zertifikate</button><button type="button" data-overview-mode="completions" aria-pressed="false">Prüfungen &amp; Schulungen</button></div><p class="portal-error" id="cert-overview-error" role="alert"></p><section id="certificate-overview-pane"><div id="cert-overview-stats" class="admin-cert-overview-stats"></div><div class="admin-cert-overview-filters"><label>Name, Firma, Teilnahmeart oder Referenz<input type="search" id="cert-overview-search" placeholder="z. B. WLC, privat oder Jobcenter" autocomplete="off"></label>'+originFilterMarkup('cert-overview-origin')+'<label>Versandstatus<select id="cert-overview-filter"><option value="all">Alle Zertifikate</option><option value="accepted">Vom Mailserver angenommen</option><option value="not_sent">Noch nicht versendet</option><option value="review">Versand prüfen</option></select></label></div><p class="portal-hint" id="cert-overview-count" role="status"></p><div id="cert-overview-results" class="admin-cert-overview-results"></div><p class="portal-hint">„Vom Mailserver angenommen“ bedeutet nicht, dass die E-Mail bereits gelesen oder im Posteingang zugestellt wurde. Zurückgezogene Nachweise werden nicht angezeigt.</p></section>'+completionOverviewMarkup()+'</div></dialog>';
+    return '<dialog id="certificate-overview" class="admin-cert-overview" aria-labelledby="certificate-overview-title"><header class="admin-cert-overview-header"><div><span class="portal-eyebrow">Nachweisarchiv</span><h2 id="certificate-overview-title">Zertifikate &amp; Abschlüsse</h2><p>Schulungen, Prüfungen und ausgestellte Zertifikate im Überblick.</p></div><form method="dialog" id="cert-overview-dismiss" class="admin-overview-dismiss"><button type="submit" class="admin-viewer-close" data-cert-overview-close aria-label="Übersicht schließen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form></header><div class="admin-cert-overview-body"><div class="admin-overview-switch" role="group" aria-label="Übersichtsbereich"><button type="button" data-overview-mode="certificates" aria-pressed="true">Ausgestellte Zertifikate</button><button type="button" data-overview-mode="completions" aria-pressed="false">Prüfungen &amp; Schulungen</button></div><p class="portal-error" id="cert-overview-error" role="alert"></p><section id="certificate-overview-pane"><div id="cert-overview-stats" class="admin-cert-overview-stats"></div><div class="portal-actions"><button type="button" class="primary" data-cert-export-all disabled>Alle Zertifikate als ZIP herunterladen</button></div><p class="portal-hint" id="cert-export-status" role="status" aria-live="polite">Alle gültigen ausgestellten PDFs, unabhängig von Suchfiltern. Der Export löscht keine Daten.</p><div class="admin-cert-overview-filters"><label>Name, Firma, Teilnahmeart oder Referenz<input type="search" id="cert-overview-search" placeholder="z. B. WLC, privat oder Jobcenter" autocomplete="off"></label>'+originFilterMarkup('cert-overview-origin')+'<label>Versandstatus<select id="cert-overview-filter"><option value="all">Alle Zertifikate</option><option value="accepted">Vom Mailserver angenommen</option><option value="not_sent">Noch nicht versendet</option><option value="review">Versand prüfen</option></select></label></div><p class="portal-hint" id="cert-overview-count" role="status"></p><div id="cert-overview-results" class="admin-cert-overview-results"></div><p class="portal-hint">„Vom Mailserver angenommen“ bedeutet nicht, dass die E-Mail bereits gelesen oder im Posteingang zugestellt wurde. Zurückgezogene Nachweise werden nicht angezeigt.</p></section>'+completionOverviewMarkup()+'</div></dialog>';
   }
   function renderCertificateOverview(){
     const dialog=root.querySelector('#certificate-overview');
     if(!dialog||state.me?.role!=='admin')return;
     if(dialog.dataset.overviewMode==='completions'){renderCompletionOverview(dialog);return;}
     const stats=dialog.querySelector('#cert-overview-stats'),list=dialog.querySelector('#cert-overview-results'),count=dialog.querySelector('#cert-overview-count');
+    const exportButton=dialog.querySelector('[data-cert-export-all]');
+    if(exportButton)exportButton.disabled=true;
     if(certStatus.listUnavailable){
       stats.innerHTML='';list.innerHTML='<p class="admin-alert">Zertifikate konnten nicht vollständig geladen werden. Bitte die Verwaltung aktualisieren.</p>';count.textContent='';return;
     }
     const rows=issuedCertificateRows(state,certRecords);
+    if(exportButton){exportButton.disabled=certificateArchiveBusy||!rows.length;exportButton.textContent='Alle '+rows.length+' Zertifikate als ZIP herunterladen';}
     const accepted=rows.filter(r=>r.status==='accepted').length,open=rows.filter(r=>r.status==='not_sent').length;
     stats.innerHTML=[['Ausgestellt',rows.length],['Mail angenommen',accepted],['Nicht versendet',open],['Versand prüfen',rows.length-accepted-open]].map(([label,n])=>'<div><small>'+label+'</small><strong>'+n+'</strong></div>').join('');
     const filtered=filterIssuedCertificates(rows,dialog.querySelector('#cert-overview-search').value,dialog.querySelector('#cert-overview-filter').value,dialog.querySelector('#cert-overview-origin').value);
@@ -1022,6 +1116,7 @@
     if(event.target.closest('[data-resend-confirmation]')){await resendConfirmation();return;}
     if(event.target.closest('[data-recovery]')){location.hash='passwort';recovery();return;}
     if(event.target.closest('[data-logout]')){await B.client.auth.signOut({scope:'local'});location.replace('./konto.html');return;}
+    if(event.target.closest('[data-cert-export-all]')){await exportAllCertificates();return;}
     const printButton=event.target.closest('[data-record-print]');
     if(printButton){try{printCompletionRecord(printButton.dataset.recordPrint);}catch(e){const error=printButton.closest('#certificate-overview')?.querySelector('#cert-overview-error');if(error)error.textContent='Druckansicht konnte nicht geöffnet werden.';}return;}
     const testMail=event.target.closest('[data-cert-test-mail]');
