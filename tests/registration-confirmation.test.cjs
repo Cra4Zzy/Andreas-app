@@ -31,9 +31,9 @@ test('rate-limit feedback handles the actual Supabase cooldown error',()=>{
 });
 
 test('login screen loads updated registration scripts and styling',()=>{
-  assert.match(html,/portal\.js\?v=25/);
+  assert.match(html,/portal\.js\?v=26/);
   assert.match(html,/portal\.css\?v=10/);
-  assert.match(html,/backend\.js\?v=10/);
+  assert.match(html,/backend\.js\?v=11/);
 });
 
  test('spam warning is prominent before registration and before confirmation steps',()=>{
@@ -55,7 +55,7 @@ test('registration requires two distinct names and preserves full display name f
  const names=new Function(source+';return registrationNames;')();
  assert.deepEqual(names({firstName:'  Anna Maria  ',lastName:' von Müller-Schmidt '}),{first_name:'Anna Maria',last_name:'von Müller-Schmidt',display_name:'Anna Maria von Müller-Schmidt'});
  for(const v of [{firstName:' ',lastName:'Schmidt'},{firstName:'Anna'},{firstName:'A'.repeat(120),lastName:'B'}])assert.throws(()=>names(v),/Bitte gib Vor- und Nachname ein/);
- assert.match(portal,/auth\.signUp\(\{email:values\.email\.trim\(\),password:values\.password,options:\{data:\{\.\.\.registrationNames\(values\),company:/);
+ assert.match(portal,/auth\.signUp\(\{email:values\.email\.trim\(\),password:values\.password,options:\{data:\{\.\.\.registrationNames\(values\),birth_date:validBirthDate\(values\.birthDate\),company:/);
 });
 
 test('registration warns about malformed addresses and known provider typos before signup',()=>{

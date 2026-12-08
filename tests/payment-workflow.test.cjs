@@ -36,7 +36,7 @@ test('new interface files are referenced with cache-busting params',()=>{
   for(const page of ['dist/konto.html','dist/nachweise.html','dist/verwaltung.html']){
     const html=read(page);
     assert.match(html,/backend\.js\?v=\d+&amp;payments=1/);
-    assert.match(html,/portal\.js\?v=25&amp;payments=1/);
+    assert.match(html,/portal\.js\?v=26&amp;payments=1/);
     assert.match(html,/portal\.css\?v=10&amp;payments=1/);
   }
 });

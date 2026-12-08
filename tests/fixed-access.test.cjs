@@ -26,7 +26,7 @@ test('access controls load newest scripts',()=>{
  for(const p of ['dist/konto.html','dist/nachweise.html','dist/verwaltung.html']){
    const s=read(p);
    assert.match(s,/backend\.js\?v=(?:[89]|[1-9]\d+)(?=["&])/);
-   assert.match(s,p==='dist/konto.html'?/portal\.js\?v=25/:/portal\.js\?v=25/);
+   assert.match(s,p==='dist/konto.html'?/portal\.js\?v=26/:/portal\.js\?v=26/);
  }
 });
 

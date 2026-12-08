@@ -42,11 +42,11 @@ test('company DB migration cannot change roles, accesses or other users',()=>{
   assert.doesNotMatch(companySql,/update public\.abbate_memberships/i);
 });
 test('new modal and registered company assets bust stale web caches',()=>{
-  assert.match(adminPage,/admin-workspace\.css\?v=23/);
-  assert.match(adminPage,/portal\.js\?v=25/);
+  assert.match(adminPage,/admin-workspace\.css\?v=24/);
+  assert.match(adminPage,/portal\.js\?v=26/);
   for(const path of ['dist/konto.html','dist/nachweise.html','dist/verwaltung.html']){
     const page=fs.readFileSync(path,'utf8');
-    assert.match(page,/backend\.js\?v=10/);
+    assert.match(page,/backend\.js\?v=11/);
     assert.match(page,/portal\.css\?v=10/);
   }
 });
