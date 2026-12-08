@@ -29,7 +29,7 @@ test('both forms share the existing PDF confirmation but cannot issue another fo
  assert.match(portal,/certificatePreviewOwner!==form\|\|certificateDraft!==JSON\.stringify\(draft\)/);
  assert.match(portal,/invalidateCertificatePreview\(certificatePreviewOwner\)/);
  assert.match(portal,/target\.closest\('form'\)!==certificatePreviewOwner/);
- assert.match(portal,/\['certificate-form','annual-certificate-form'\]\.includes\(form\.id\)/);
+ assert.match(portal,/\['certificate-form','annual-certificate-form','adr-certificate-form'\]\.includes\(form\.id\)/);
  assert.match(portal,/action:'preview'/);assert.match(portal,/action:'issue'/);
 });
 

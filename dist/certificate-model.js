@@ -12,7 +12,8 @@
     {id:'jaehrliche-unterweisung',label:'Jährliche Unterweisung',standard:'DGUV Vorschrift 1 § 4; bei Arbeitsmitteln § 12 BetrSichV',kind:'instruction'}
   ].map(Object.freeze));
   const templates=Object.freeze(Object.fromEntries(Object.entries({"cargo":{"id":"cargo","course":"ladungssicherung","label":"Ladungssicherung","title":"Ladungssicherung nach VDI 2700ff · Teilnahmebescheinigung","outcome":"attended","proof":"Teilnahmebescheinigung","standard":"VDI 2700ff"},"rope":{"id":"rope","course":"abseilen","label":"Abseilen aus Höhen","title":"Abseilen aus Höhen und Tiefen · Ausbildungsnachweis","outcome":"passed","proof":"Ausbildungsnachweis (Theorie & Praxis)","standard":"DGUV Regeln 112-198 und 112-199"},"fire":{"id":"fire","course":"brandschutzhelfer","label":"Brandschutzhelfer","title":"Brandschutzhelfer · Ausbildungsbescheinigung","outcome":"attended","proof":"Ausbildungsbescheinigung (Theorie & Praxis)","standard":"§ 10 ArbSchG · ASR A2.2 · DGUV Information 205-023"}}).map(([k,v])=>[k,Object.freeze(v)])));
-  const specialRecord=r=>r.kind==='training'&&Object.values(templates).some(t=>r.title===t.title&&r.outcome===t.outcome);
+  const adr=Object.freeze({"id":"adr","course":"adr-unterweisung","label":"Gefahrgutunterweisung (ADR 1.3)","title":"Gefahrgutunterweisung (ADR 1.3) · Unterweisungsnachweis","outcome":"attended","proof":"Bescheinigung über die Unterweisung","standard":"Kapitel 1.3 ADR / § 27 Abs. 5 GGVSEB"});
+  const specialRecord=r=>r.kind==='instruction'&&r.title===adr.title&&r.outcome==='attended'||r.kind==='training'&&Object.values(templates).some(t=>r.title===t.title&&r.outcome===t.outcome);
   const fields=Object.freeze(courses.filter(c=>!c.kind));
   const annualPrefix='Jährliche Unterweisung · ';
   const annualSuffix=' · Unterweisungsnachweis';
@@ -23,6 +24,15 @@
   const dateOK=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'')&&!isNaN(Date.parse(v+'T12:00:00Z'))&&new Date(v+'T12:00:00Z').toISOString().slice(0,10)===v;
   function prepare(person,values,asOf=today()){
     if(!person||person.role!=='learner'||!person.id||!String(person.name||'').trim())throw Error('Bitte ein Teilnehmerkonto auswählen.');
+    if(values.course===adr.course){
+      if(values.proofType!=='adr'||!dateOK(values.completedAt)||values.completedAt>asOf)throw Error('Bitte das tatsächliche Unterweisungsdatum angeben.');
+      if(!dateOK(person.birthDate)||person.birthDate>values.completedAt||person.birthDate<'1900-01-01')throw Error('Bitte zuerst ein gültiges Geburtsdatum im Teilnehmerprofil hinterlegen.');
+      if(!['none','email'].includes(values.notification))throw Error('Bitte eine Versandoption auswählen.');
+      const accountEmail=String(person.email||'').trim();
+      const email=values.notification==='email'&&values.recipientEmail!==undefined?String(values.recipientEmail).trim():accountEmail;
+      if(values.notification==='email'&&(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))throw Error('Bitte eine gültige Empfänger-E-Mail-Adresse eingeben.');
+      return Object.freeze({student:person.id,name:person.name,email,alternateRecipient:values.notification==='email'&&email.toLowerCase()!==accountEmail.toLowerCase(),course:adr.course,label:adr.label,standard:adr.standard,completedAt:values.completedAt,notification:values.notification,field:null,title:adr.title,kind:'instruction',outcome:'attended',template:'adr',details:Object.freeze({birthDate:person.birthDate}),theory:false,practice:false});
+    }
     const course=courses.find(c=>c.id===values.course)||(values.course==='brandschutzhelfer'?{id:'brandschutzhelfer',label:'Brandschutzhelfer',standard:templates.fire.standard}:null);
     const type=values.proofType||'theory';
     const template=type==='theory'?null:templates[type];
@@ -84,5 +94,5 @@
     }
     return [...latest.values()].map(r=>({...r,due:nextDue(r.completedAt)})).map(r=>({...r,days:(Date.parse(r.due+'T00:00:00Z')-Date.parse(asOf+'T00:00:00Z'))/86400000})).filter(r=>r.days<=windowDays).sort((a,b)=>a.due.localeCompare(b.due));
   }
-  const api=Object.freeze({courses,fields,annualSubjects,annualField,today,prepare,prepareSelection,nextDue,reminders,templates,specialRecord});if(typeof module!=='undefined'&&module.exports)module.exports=api;root.ABBATE_CERTIFICATES=api;
+  const api=Object.freeze({courses,fields,annualSubjects,annualField,today,prepare,prepareSelection,nextDue,reminders,templates,adr,specialRecord});if(typeof module!=='undefined'&&module.exports)module.exports=api;root.ABBATE_CERTIFICATES=api;
 })(globalThis);

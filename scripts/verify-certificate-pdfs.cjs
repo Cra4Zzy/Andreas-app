@@ -51,6 +51,19 @@ async function main(){
      assert.ok(movements.some(m=>m.text==='Jährliche Unterweisung – '+field.label));
    }
  }
- console.log('36 PDF generation cases passed; synthetic data, no issuance or mail.');
+ const adr=C.prepare({...p,birthDate:v.birthDate},{...v,course:C.adr.course,proofType:'adr'},'2026-11-19');
+ assert.equal(adr.kind,'instruction');assert.equal(adr.outcome,'attended');
+ const adrDetails=S.templateDetails(S.templates.adr,adr,adr.completedAt);
+ for(const draft of [true,false]){
+   movements.length=0;
+   const pdf=await PDFDocument.load(await S.createPDF(p.name,C.adr.label,record,signature,draft,null,S.templates.adr,adrDetails));
+   assert.equal(pdf.getTitle(),'Abbate – Bescheinigung über die Unterweisung');
+   assert.equal(pdf.getPageCount(),1);
+   assert.ok(movements.some(m=>m.text.includes('Kapitel 1.3 ADR / § 27 Abs. 5 GGVSEB')));
+   assert.ok(movements.some(m=>m.text==='Geburtsdatum: 01.01.1990'));
+   assert.ok(movements.some(m=>m.text.includes('Beförderung von Gefahrgut erhalten hat.')));
+   assert.ok(!movements.some(m=>/bestandene.*Prüfung/i.test(m.text)));
+ }
+ console.log('38 PDF generation cases passed; synthetic data, no issuance or mail.');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

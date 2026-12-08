@@ -16,6 +16,8 @@ const annualFields=new Map(annualSubjects.map(x=>[annualLabel+" · "+x+" · Unte
 const titleOf=(r:any)=>r.abbate_courses?.title||"";
 const isAnnual=(r:any)=>r.kind==="refresher"&&r.outcome==="attended"&&(titleOf(r)===annualTitle||annualFields.has(titleOf(r)));
 const templates:Record<string,any>={"cargo":{"id":"cargo","course":"ladungssicherung","label":"Ladungssicherung","title":"Ladungssicherung nach VDI 2700ff · Teilnahmebescheinigung","outcome":"attended","proof":"Teilnahmebescheinigung","standard":"VDI 2700ff"},"rope":{"id":"rope","course":"abseilen","label":"Abseilen aus Höhen","title":"Abseilen aus Höhen und Tiefen · Ausbildungsnachweis","outcome":"passed","proof":"Ausbildungsnachweis (Theorie & Praxis)","standard":"DGUV Regeln 112-198 und 112-199"},"fire":{"id":"fire","course":"brandschutzhelfer","label":"Brandschutzhelfer","title":"Brandschutzhelfer · Ausbildungsbescheinigung","outcome":"attended","proof":"Ausbildungsbescheinigung (Theorie & Praxis)","standard":"§ 10 ArbSchG · ASR A2.2 · DGUV Information 205-023"}};
+const adrTemplate={"id":"adr","course":"adr-unterweisung","label":"Gefahrgutunterweisung (ADR 1.3)","title":"Gefahrgutunterweisung (ADR 1.3) · Unterweisungsnachweis","outcome":"attended","proof":"Bescheinigung über die Unterweisung","standard":"Kapitel 1.3 ADR / § 27 Abs. 5 GGVSEB"};
+templates.adr=adrTemplate;
 const practiceSuffix=" · Praxisprüfung",theorySuffix=" · Theorieprüfung";
 const isPractice=(r:any)=>r.kind==="exam"&&r.outcome==="passed"&&titleOf(r).endsWith(practiceSuffix)&&fields.includes(titleOf(r).slice(0,-practiceSuffix.length));
 function matchingExamPair(records:any[]){
@@ -24,13 +26,13 @@ function matchingExamPair(records:any[]){
  if(!practice||!theory||practice.revoked_at||theory.revoked_at||practice.school_id!==theory.school_id||practice.participant_id!==theory.participant_id||titleOf(practice).slice(0,-practiceSuffix.length)!==titleOf(theory).slice(0,-theorySuffix.length))return null;
  return [theory,practice];
 }
-const specialOf=(r:any)=>r.kind==="training"?Object.values(templates).find(t=>titleOf(r)===t.title&&r.outcome===t.outcome):null;
+const specialOf=(r:any)=>r.kind==="refresher"&&titleOf(r)===adrTemplate.title&&r.outcome==="attended"?adrTemplate:r.kind==="training"?Object.values(templates).find(t=>t.id!=="adr"&&titleOf(r)===t.title&&r.outcome===t.outcome):null;
 function templateDetails(t:any,body:any,date:string){
  if(!t||body.template!==t.id||!body.details||typeof body.details!=="object"||Array.isArray(body.details))throw new Fault("Bitte vollständige Vorlagenangaben bestätigen.");
  const d=body.details;const clean=(v:any,max:number,label:string)=>{if(typeof v!=="string"||!v.trim()||v.trim().length>max||/[\x00-\x1f\x7f]/.test(v))throw new Fault(label+" bitte vollständig angeben.");return v.trim();};
  const out:Record<string,string>={};
- if(t.id==="cargo"||t.id==="rope"){const v=d.birthDate;if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(Date.parse(v+"T12:00:00Z"))||new Date(v+"T12:00:00Z").toISOString().slice(0,10)!==v||v>date)throw new Fault("Ungültiges Geburtsdatum.");out.birthDate=v;}
- if(t.id!=="cargo"){if(body.theory!==true||body.practice!==true)throw new Fault("Theorie und Praxis müssen ausdrücklich bestätigt sein.");out.company=clean(d.company,100,"Unternehmen");out.location=clean(d.location,80,"Schulungsort");}
+ if(t.id==="cargo"||t.id==="rope"||t.id==="adr"){const v=d.birthDate;if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(Date.parse(v+"T12:00:00Z"))||new Date(v+"T12:00:00Z").toISOString().slice(0,10)!==v||v>date)throw new Fault("Ungültiges Geburtsdatum.");out.birthDate=v;}
+ if(t.id!=="cargo"&&t.id!=="adr"){if(body.theory!==true||body.practice!==true)throw new Fault("Theorie und Praxis müssen ausdrücklich bestätigt sein.");out.company=clean(d.company,100,"Unternehmen");out.location=clean(d.location,80,"Schulungsort");}
  if(t.id==="rope")out.birthPlace=clean(d.birthPlace,80,"Geburtsort");
  if(t.id==="fire"&&d.department)out.department=clean(d.department,100,"Abteilung / Bereich");
  return out;
@@ -112,14 +114,21 @@ async function createPDF(name:string,label:string,record:any,signature:ArrayBuff
  // The logo is fetched only from the fixed public school asset, never from a request URL.
  try{const res=await fetch("https://app.gabelstaplerfahrschule-andreas.de/dist/assets/logo-abbate.png",{signal:AbortSignal.timeout(5000)});if(res.ok){const logo=await pdf.embedPng(await res.arrayBuffer());const scale=Math.min(49/logo.height,65/logo.width);p.drawImage(logo,{x:421-logo.width*scale/2,y:504,width:logo.width*scale,height:logo.height*scale});}}catch{/* school name remains visible */}
  center("FAHRSCHULE ANDREAS ABBATE",485,12,bold);
- center("Z E R T I F I K A T",428,42,serif);
+ center(special?.id==="adr"?"BESCHEINIGUNG":"Z E R T I F I K A T",428,42,serif);
  const annual=label===annualLabel;
  if(special){
-  const sub=special.id==="cargo"?"TEILNAHMEBESCHEINIGUNG":special.id==="rope"?"AUSBILDUNGSNACHWEIS":"AUSBILDUNGSBESCHEINIGUNG";
+  const sub=special.id==="adr"?"ÜBER DIE UNTERWEISUNG":special.id==="cargo"?"TEILNAHMEBESCHEINIGUNG":special.id==="rope"?"AUSBILDUNGSNACHWEIS":"AUSBILDUNGSBESCHEINIGUNG";
   center(sub,403,13,bold,gold);
   center("Hiermit bestätigen wir, dass",365,12,regular,muted);
   center(name,333,30,serif);
-  if(special.id==="cargo"){
+  if(special.id==="adr"){
+   center("Geburtsdatum: "+textDate(details.birthDate),306,12,regular,muted);
+   center("gemäß Kapitel 1.3 ADR / § 27 Abs. 5 GGVSEB",270,16,bold);
+   center("Hiermit wird bestätigt, dass die oben genannte Person eine",235,14);
+   center("aufgabenbezogene Unterweisung gemäß Kapitel 1.3 ADR für den",215,14);
+   center("Umgang mit und die Beförderung von Gefahrgut erhalten hat.",195,14);
+   center("Unterweisungsdatum: "+textDate(record.completed_at),157,12,bold);
+  }else if(special.id==="cargo"){
    center("Geburtsdatum: "+textDate(details.birthDate),306,12,regular,muted);
    center("erfolgreich an der Schulung",276,14);
    center("Ladungssicherung nach VDI 2700ff",245,22,bold);
@@ -212,7 +221,7 @@ Deno.serve(async req=>{
     return json({signatureReady:true,mailReady:mailReady()});
    }
    const {data:sig}=await admin.storage.from(bucket).download(signaturePath(m.school_id));
-   return json({signatureReady:!!sig,mailReady:mailReady(),templatesV2:true,practiceV1:true,resendV1:true,reissueV1:true,testMailV1:true,annualStage2V1:true});
+   return json({signatureReady:!!sig,mailReady:mailReady(),templatesV2:true,practiceV1:true,resendV1:true,reissueV1:true,testMailV1:true,annualStage2V1:true,adrV1:true});
   }
   if(action==="test_mail"){
    const m=members.find((m:any)=>m.school_id===body.school&&active(m));
@@ -253,7 +262,7 @@ Deno.serve(async req=>{
    if(typeof label!=="string"||(!Object.hasOwn(courses,label)&&!special)||!uuid.test(String(body.participantId||""))||typeof date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date+"T12:00:00Z"))||new Date(date+"T12:00:00Z").toISOString().slice(0,10)!==date||date>today)throw new Fault("Ungültige Vorschauangaben.");
    const {data:learner,error:learnerError}=await caller.from("abbate_memberships").select("user_id").eq("school_id",m.school_id).eq("user_id",body.participantId).eq("role","learner").maybeSingle();
    if(learnerError||!learner)throw new Fault("Teilnehmer nicht verfügbar.",404);
-   const {data:profile,error:profileError}=await caller.from("abbate_profiles").select("display_name").eq("school_id",m.school_id).eq("user_id",learner.user_id).maybeSingle();
+   const {data:profile,error:profileError}=await caller.from("abbate_profiles").select("display_name,birth_date").eq("school_id",m.school_id).eq("user_id",learner.user_id).maybeSingle();
    if(profileError||!profile?.display_name)throw new Fault("Teilnehmername fehlt.");
    const {data:sig,error:sigError}=await admin.storage.from(bucket).download(signaturePath(m.school_id));
    if(sigError||!sig)throw new Fault("Die freigegebene Unterschrift fehlt.",409);
@@ -262,6 +271,7 @@ Deno.serve(async req=>{
    const practice=body.examType==="practice";
    if((body.examType!==undefined&&!practice)||(practice&&(special||!fields.includes(label))))throw new Fault("Ungültige Prüfungsart.");
    const details=special?templateDetails(special,body,date):{};
+   if(special?.id==="adr"&&(!profile.birth_date||details.birthDate!==profile.birth_date))throw new Fault("Geburtsdatum im Teilnehmerprofil fehlt oder wurde geändert. Bitte neu laden.",409);
    const pdf=await createPDF(profile.display_name,label,{completed_at:date,reference:"ENTWURF"},await sig.arrayBuffer(),true,field,special,details,practice);
    return json({pdf,draft:true});
   }
@@ -312,13 +322,14 @@ Deno.serve(async req=>{
   if(body.template&&!special)throw new Fault("Nachweisart passt nicht zum gespeicherten Abschluss.");
   const label=special?special.label:isAnnual(r)?annualLabel:title.endsWith(suffix)?title.slice(0,-suffix.length):"";
   if((!Object.hasOwn(courses,label)&&!special)||(label===annualLabel&&!isAnnual(r)))throw new Fault("Bitte einen Prüfungseintrag aus der Zertifikatsvorbereitung auswählen.");
-  const {data:profile,error:profileError}=await caller.from("abbate_profiles").select("display_name").eq("school_id",r.school_id).eq("user_id",r.participant_id).maybeSingle();
+  const {data:profile,error:profileError}=await caller.from("abbate_profiles").select("display_name,birth_date").eq("school_id",r.school_id).eq("user_id",r.participant_id).maybeSingle();
   if(profileError||!profile?.display_name)throw new Fault("Teilnehmername fehlt.");
   const {data:sig,error:sigError}=await admin.storage.from(bucket).download(signaturePath(r.school_id));
   if(sigError||!sig)throw new Fault("Die freigegebene Unterschrift muss zuerst hinterlegt werden.",409);
   const details=special?templateDetails(special,body,r.completed_at):{};
+  if(special?.id==="adr"&&(!profile.birth_date||details.birthDate!==profile.birth_date))throw new Fault("Geburtsdatum im Teilnehmerprofil fehlt oder wurde geändert. Bitte neu laden.",409);
   const pdf=await createPDF(profile.display_name,label,r,await sig.arrayBuffer(),false,isAnnual(r)?annualFields.get(title)||null:null,special,details,practice);
-  const {error:saveError}=await admin.rpc("abbate_save_certificate_pdf",{p_id:r.id,p_actor:auth.user.id,p_name:profile.display_name,p_course:r.course_id,p_date:r.completed_at,p_kind:r.kind,p_outcome:r.outcome,p_pdf:pdf,p_invalidated:existing?.invalidated_at||null});
+  const {error:saveError}=await admin.rpc(special?.id==="adr"?"abbate_save_adr_certificate_pdf":"abbate_save_certificate_pdf",{...(special?.id==="adr"?{p_birth_date:details.birthDate}:{}),p_id:r.id,p_actor:auth.user.id,p_name:profile.display_name,p_course:r.course_id,p_date:r.completed_at,p_kind:r.kind,p_outcome:r.outcome,p_pdf:pdf,p_invalidated:existing?.invalidated_at||null});
   if(saveError){const allowed=["Teilnehmername wurde geändert. Bitte Vorschau neu laden.","Prüfungsdaten wurden geändert. Bitte Vorschau neu laden.","Zertifikat wurde zwischenzeitlich geändert. Bitte neu laden.","Ein Zertifikatsversand läuft noch. Bitte später neu ausstellen."];throw new Fault(allowed.includes(saveError.message)?saveError.message:"Zertifikat konnte nicht gespeichert werden. Bitte neu laden.",409);}
   return json({pdf,reference:r.reference,mailStatus:"not_sent"});
  }catch(e){if(e instanceof Fault)return json({error:e.message},e.status);console.error("Certificate operation failed",e instanceof Error?e.name:"unknown");return json({error:"Zertifikatsdienst momentan nicht verfügbar."},500);}

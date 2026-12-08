@@ -22,7 +22,7 @@
  });
  const fail=error=>{if(error)throw error;};
  const person=(membership,profile)=>({id:membership.user_id,school:membership.school_id,
-   role:membership.role,name:profile?.display_name||'Teilnehmer',email:profile?.email||'',company:profile?.company||'',participantOrigin:profile?.participant_origin||(profile?.company?.trim()?'company':'unassigned'),
+   role:membership.role,name:profile?.display_name||'Teilnehmer',email:profile?.email||'',company:profile?.company||'',birthDate:profile?.birth_date||'',participantOrigin:profile?.participant_origin||(profile?.company?.trim()?'company':'unassigned'),
    access:membership.access_status,until:membership.access_until,registeredAt:profile?.registered_at,
    payment:membership.payment_status||'open',paymentReportedAt:membership.payment_reported_at||null,
    paymentConfirmedAt:membership.payment_confirmed_at||null});
@@ -164,6 +164,11 @@
    const r=await client.rpc('abbate_set_participant_company',{p_target:id,p_company:value.trim()});
    fail(r.error);return r.data;
  }
+ async function setBirthDate(id,birthDate){
+   if(!me?.id||!me?.school||id!==me.id&&me.role!=='admin')throw Error('Keine Berechtigung.');
+   const r=await client.rpc('abbate_set_birth_date',{p_school:me.school,p_target:id,p_birth_date:birthDate});
+   fail(r.error);return r.data;
+ }
  async function setParticipantOrigin(id,origin,company){
    if(!me?.id||!me?.school)throw Error('Please sign in again');
    if(id!==me.id&&me.role!=='admin')throw Error('Administrator access required');
@@ -255,7 +260,7 @@
    if(/sign in again/i.test(text))return 'Bitte melde dich zur Bestätigung erneut an.';
    return 'Die Anfrage konnte nicht abgeschlossen werden. Bitte neu laden oder die Fahrschule kontaktieren.';
  }
- globalThis.ABBATE_BACKEND={client,identity,state,setRole,setAccess,setPayment,setCompany,setName,termsAccepted,acceptTerms,addCompletion,updateRecord,deleteAccount,loadPractice,savePractice,listExams,openExam,startExam,submitExam,cancelExam,reviewExam,examDetail,setParticipantOrigin,message,
+ globalThis.ABBATE_BACKEND={client,identity,state,setRole,setAccess,setPayment,setCompany,setName,termsAccepted,acceptTerms,addCompletion,updateRecord,deleteAccount,loadPractice,savePractice,listExams,openExam,startExam,submitExam,cancelExam,reviewExam,examDetail,setParticipantOrigin,setBirthDate,message,
    isStaff:p=>!!p&&['admin','trainer'].includes(p.role)&&p.access==='active'&&(!p.until||p.until>=globalThis.ABBATE_ACCOUNTS.today()),
    get idleExpired(){return idleExpired;},get me(){return me;}};
 })();

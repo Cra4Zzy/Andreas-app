@@ -432,3 +432,6 @@ body[data-view=admin] .annual-stage2-option:has(input:checked){background:#e5eee
 body[data-view=admin] .annual-stage2-option:has(input:disabled){opacity:.75;cursor:default}
 body[data-view=admin] .annual-stage2-option input{flex-shrink:0;margin-top:3px}
 body[data-view=admin] .annual-stage2-option small{display:block;margin-top:4px;font-weight:400}
+
+body[data-view=admin] #adr-certificate-section-content{display:none}
+body[data-view=admin] #adr-certificate-section-content.is-open{display:block}
