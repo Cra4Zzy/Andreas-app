@@ -75,7 +75,7 @@ test('admin overview has mobile styles and versioned assets, no new database gra
   assert.match(css,/\.abbate-payment-person-actions/);
   assert.match(css,/@media\(max-width:700px\)/);
   assert.match(portalCss,/\.abbate-payment-badge/);
-  assert.match(page,/portal\.js\?v=29&amp;payments=1&amp;overview=1/);
-  assert.match(page,/admin-workspace\.css\?v=24/);
+  assert.match(page,/portal\.js\?v=30&amp;payments=1&amp;overview=1/);
+  assert.match(page,/admin-workspace\.css\?v=25/);
   assert.match(page,/portal\.css\?v=10&amp;payments=1&amp;overview=1/);
 });

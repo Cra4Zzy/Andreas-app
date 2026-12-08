@@ -56,3 +56,13 @@ test('colliding names are disambiguated even for long multibyte names',async()=>
  const names=[...files.keys()].filter(x=>x.endsWith('.pdf'));
  assert.equal(names.length,2);assert.ok(names.every(x=>Buffer.byteLength(x)<=255));assert.notEqual(names[0],names[1]);
 });
+
+test('archive export card keeps icon, dynamic button label and live status accessible',()=>{
+ const css=fs.readFileSync('dist/admin-workspace.css','utf8');
+ assert.match(portal,/class="cert-export-card" aria-labelledby="cert-export-heading"/);
+ assert.match(portal,/data-cert-export-all aria-describedby="cert-export-status" disabled/);
+ assert.match(portal,/id="cert-export-status" role="status" aria-live="polite"/);
+ assert.match(portal,/querySelector\('\[data-cert-export-label\]'\)\.textContent='Alle '\+rows\.length\+' als ZIP'/);
+ assert.match(css,/\.cert-export-card\{display:grid;grid-template-columns:minmax\(0,1fr\) auto/);
+ assert.match(css,/@media\(max-width:600px\)/);
+});
