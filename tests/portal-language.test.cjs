@@ -31,7 +31,7 @@ test('learning, account, records and admin share all 26 native-language options'
     assert.match(html,/i18n-packs\.js\?v=9/);
     assert.match(html,/i18n\.js\?v=12/);
     assert.match(html,/portal-language\.js\?v=4/);
-    assert.match(html,file==='dist/konto.html'?/portal\.js\?v=26/:/portal\.js\?v=26/);
+    assert.match(html,file==='dist/konto.html'?/portal\.js\?v=27/:/portal\.js\?v=27/);
     assert.match(html,/portal\.css\?v=10/);
     assert.doesNotMatch(html,/<select id="portal-language"/,'Outdated four-language selector in '+file);
   }
