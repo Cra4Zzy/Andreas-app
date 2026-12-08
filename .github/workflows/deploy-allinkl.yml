@@ -88,7 +88,7 @@ jobs:
           status=$(curl -sSL --retry 2 --retry-delay 3 --connect-timeout 20 --max-time 60 -o "$meta" -w '%{http_code}' "$base/android-live.json")
           case "$status" in
             200)
-              existing_version=$(node -e 'const m=require("./"+process.argv[1]);if(!Number.isInteger(m.versionCode)||!(/^[a-f0-9]{64}$/).test(m.sha256))process.exit(1);console.log(m.versionCode)' "$meta")
+              existing_version=$(node scripts/android-live-metadata.cjs "$meta")
               ;;
             404) existing_version=0 ;;
             *) echo "::error::Android metadata HTTP $status; existing installer not replaced"; exit 1 ;;
@@ -112,7 +112,7 @@ jobs:
               (cd android && ./gradlew --no-daemon assembleDebug)
               cp android/app/build/outputs/apk/debug/app-debug.apk "$apk"
             fi
-            node -e 'const fs=require("fs"),c=require("crypto");fs.writeFileSync(process.argv[1],JSON.stringify({versionCode:2,sha256:c.createHash("sha256").update(fs.readFileSync(process.argv[2])).digest("hex"),liveFrontend:true})+"\\n")' "$meta" "$apk"
+            node -e 'const fs=require("fs"),c=require("crypto");fs.writeFileSync(process.argv[1],JSON.stringify({versionCode:2,sha256:c.createHash("sha256").update(fs.readFileSync(process.argv[2])).digest("hex"),liveFrontend:true})+"\n")' "$meta" "$apk"
           fi
           sdk="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
           signer=$(find "$sdk/build-tools" -name apksigner -type f | sort -V | tail -1)
