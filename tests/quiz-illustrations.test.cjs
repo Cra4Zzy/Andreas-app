@@ -83,9 +83,9 @@ test('25 rope questions use eleven cached illustrations and all seven categories
 
 test('additional illustrations map only to genuine unillustrated question IDs and cached WebP assets',()=>{
  const qs=scope.ABBATE_PRACTICE_BANK.questions;
- assert.equal(Object.keys(additional).length,63);
+ assert.equal(Object.keys(additional).length,141);
  const originalAndAdditional=new Set([...Object.keys(map),...Object.keys(additional)]);
- assert.equal(originalAndAdditional.size,238);
+ assert.equal(originalAndAdditional.size,316);
  const urls=new Set();
  for(const [id,a] of Object.entries(additional)){
   const q=qs.find(q=>q.id===id);
@@ -107,7 +107,17 @@ test('additional illustrations map only to genuine unillustrated question IDs an
   }
   if(a.symbol){urls.add(a.src);assert.match(learn,/Symbolbild · keine Bedienungsanleitung/);}
  }
- assert.equal(urls.size,9);
- assert.equal(qs.filter(q=>renderAll(q,false,'learn',true)).length,238);
+ assert.equal(urls.size,63);
+ assert.equal(qs.filter(q=>renderAll(q,false,'learn',true)).length,316);
  for(const course of ['gabelstapler','hebebuehnen','krane','lasten','bagger','ladungssicherung','abseilen'])assert.ok(qs.filter(q=>q.course===course&&renderAll(q,false,'learn',true)).length>25,course);
+});
+
+test('phase two reaches exact course targets and keeps technical schematics out of every exam',()=>{
+ const qs=scope.ABBATE_PRACTICE_BANK.questions;
+ const targets={"gabelstapler":46,"hebebuehnen":45,"krane":44,"lasten":46,"bagger":46,"ladungssicherung":46,"abseilen":43};
+ for(const [course,count] of Object.entries(targets))assert.equal(qs.filter(q=>q.course===course&&renderAll(q,false,'learn',true)).length,count,course);
+ const phase2=["g-einweisung","g2-nothalt","g-bodenbelastung","g2-batterieschaden","g2-fahrerkabine","g2-rollenlast","l2-unterlage","g2-licht","g2-ueberhang","g2-wartungsbereich","g2-rueckfahrt","g2-bremsprobe","g2-fahrzeuganhaenger","h2-witterung","h-vorpruefung","h-psaga","h2-bodenoeffnung","h2-baugrube","h2-trittstufe","h2-korbtor","h2-ladegeraet","h2-kabelschlaufe","k-funktionspruefung","k2-bruecke","k2-laufkatze","k-freileitung","k-sichern","k-schraegzug","k-verhakt","k2-arbeitskorb","k2-zweitekrane","k2-schlaffseil","a-knoten","l-knoten","a-chemikalien","l2-reinigung","as-chemie","l-drehung","l2-lastfuehrung","l2-seilbruch","l2-schweissnaht","l2-heisse-last","as-heiss","l2-lose-teile","l2-wind","b-heben","b2-eigenlast","b-kabel","b2-oberleitung","b-geraeteart","b-ladung","b2-schaufelfuellung","b2-rollmaterial","b2-standplatz","b2-hangefahrt","b2-untergrundhohlraum","b2-fahrweg","b2-baggertransport","ls-einseitig","ls-plane","ls-heben","ls-knoten","ls-lose","ls-kippen","ls-loesen","ls-verpackung","ls-kontrolle","ls-bremsen","ls-kurve","ls-tueren","ls-wegrollen","ls-sicht","ls-beleuchtung","as-seillaenge","as-gewicht","as-pendeln","as-zweipersonen","as-haengen"];
+ assert.equal(phase2.length,78);
+ for(const id of phase2){const a=additional[id],q=qs.find(q=>q.id===id);assert.ok(a&&q,id);if(a.src.includes('/schema-')){assert.equal(a.afterAnswer,true,id);assert.equal(renderAll(q,false,'learn',false),'',id);assert.equal(renderAll(q,true,'exam',true),'',id);}}
+ assert.equal(qs.filter(q=>renderAll(q,false,'exam',false)).length,231);
 });
