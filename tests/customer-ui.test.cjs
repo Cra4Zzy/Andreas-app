@@ -189,3 +189,14 @@ test('exam navigation shows only the theory exam, while learning keeps adaptive 
   assert.match(app,/action==='confirm-exam-course'\)await startRun\('exam'/);
   assert.match(read('dist/experience.css'),/\.exam-start-layout \.mode-card\{min-height:0\}/);
 });
+
+test('web assets are verified before the large Android download and transient failures preserve the installer',()=>{
+  const pipeline=read('.github/workflows/deploy-allinkl.yml');
+  assert.match(pipeline,/--max-time 300/);
+  assert.match(pipeline,/status=\$\(curl -sSL/);
+  assert.match(pipeline,/404\) existing_version=0/);
+  assert.match(pipeline,/existing installer not replaced/);
+  assert.match(pipeline,/if \[ "\$existing_version" = 2 \]; then/);
+  assert.ok(pipeline.indexOf('Web pages and all release images verified')<pipeline.indexOf('Verify published Android installer over HTTPS'));
+  assert.match(pipeline,/cmp -s website\/downloads\/Abbate-Lernraum-Android\.apk live-android\.apk/);
+});

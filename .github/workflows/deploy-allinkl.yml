@@ -83,9 +83,19 @@ jobs:
           meta='website/downloads/android-live.json'
           base='https://app.gabelstaplerfahrschule-andreas.de/downloads'
           # Preserve the installed package/signature on ordinary web deployments.
-          if curl -fsSL --max-time 30 "$base/android-live.json" -o "$meta" &&
-             curl -fsSL --max-time 90 "$base/Abbate-Lernraum-Android.apk" -o "$apk" &&
-             node -e 'const fs=require("fs"),c=require("crypto"),m=JSON.parse(fs.readFileSync(process.argv[1]));if(m.versionCode!==2||m.sha256!==c.createHash("sha256").update(fs.readFileSync(process.argv[2])).digest("hex"))process.exit(1)' "$meta" "$apk"; then
+          # Only an explicitly missing installer or an intentional version change
+          # may trigger a rebuild; a transient HTTPS failure must not rotate a debug key.
+          status=$(curl -sSL --retry 2 --retry-delay 3 --connect-timeout 20 --max-time 60 -o "$meta" -w '%{http_code}' "$base/android-live.json")
+          case "$status" in
+            200)
+              existing_version=$(node -e 'const m=require("./"+process.argv[1]);if(!Number.isInteger(m.versionCode)||!(/^[a-f0-9]{64}$/).test(m.sha256))process.exit(1);console.log(m.versionCode)' "$meta")
+              ;;
+            404) existing_version=0 ;;
+            *) echo "::error::Android metadata HTTP $status; existing installer not replaced"; exit 1 ;;
+          esac
+          if [ "$existing_version" = 2 ]; then
+            curl -fsSL --retry 2 --retry-delay 3 --connect-timeout 20 --max-time 300 "$base/Abbate-Lernraum-Android.apk" -o "$apk"
+            node -e 'const fs=require("fs"),c=require("crypto"),m=JSON.parse(fs.readFileSync(process.argv[1]));if(m.versionCode!==2||m.sha256!==c.createHash("sha256").update(fs.readFileSync(process.argv[2])).digest("hex"))process.exit(1)' "$meta" "$apk"
             echo 'Existing verified live Android installer retained.'
           else
             npm exec -- cap sync android
@@ -190,10 +200,6 @@ jobs:
             -H 'Cache-Control: no-cache' \
             "$base/build-info.json?sha=$GITHUB_SHA" -o live-build-info.json
           node -e "const j=require('./live-build-info.json');if(j.commit!==process.env.GITHUB_SHA)process.exit(1)"
-          curl -fsSL --retry 3 --max-time 90 'https://app.gabelstaplerfahrschule-andreas.de/downloads/Abbate-Lernraum-Android.apk' -o live-android.apk
-          cmp -s website/downloads/Abbate-Lernraum-Android.apk live-android.apk
-          curl -fsSL --retry 3 --max-time 20 "https://app.gabelstaplerfahrschule-andreas.de/downloads/android-live.json?sha=$GITHUB_SHA" -o live-android-meta.json
-          cmp -s website/downloads/android-live.json live-android-meta.json
           curl -fsSL --retry 3 --max-time 20 'https://app.gabelstaplerfahrschule-andreas.de/?sha='$GITHUB_SHA -o live-landing.html
           cmp -s website/index.html live-landing.html
           for file in index.html konto.html pruefung.html app.js sw.js experience.css verwaltung.html admin-workspace.css nachweise.html portal.js frontend-updates.js; do
@@ -214,3 +220,18 @@ jobs:
             curl -fsSL --retry 3 --max-time 20 -H 'Cache-Control: no-cache' "$base/assets/quiz/premium/$file?sha=$GITHUB_SHA" -o "live-quiz-$file"
             cmp -s "website/dist/assets/quiz/premium/$file" "live-quiz-$file" || { echo "::error::Live quiz image $file does not match the release"; exit 1; }
           done
+          echo 'Web pages and all release images verified over HTTPS.'
+
+      - name: Verify published Android installer over HTTPS
+        shell: bash
+        run: |
+          set -euo pipefail
+          base='https://app.gabelstaplerfahrschule-andreas.de/downloads'
+          curl -fsSL --retry 2 --retry-delay 3 --connect-timeout 20 --max-time 60 \
+            -H 'Cache-Control: no-cache' "$base/android-live.json?sha=$GITHUB_SHA" -o live-android-meta.json
+          cmp -s website/downloads/android-live.json live-android-meta.json || { echo "::error::Live Android metadata differs"; exit 1; }
+          echo 'Downloading the complete APK for byte-for-byte verification (large file).'
+          curl -fsSL --retry 2 --retry-delay 3 --connect-timeout 20 --max-time 300 \
+            -H 'Cache-Control: no-cache' "$base/Abbate-Lernraum-Android.apk?sha=$GITHUB_SHA" -o live-android.apk
+          cmp -s website/downloads/Abbate-Lernraum-Android.apk live-android.apk || { echo "::error::Live Android installer differs"; exit 1; }
+          echo 'Android installer verified byte-for-byte.'
