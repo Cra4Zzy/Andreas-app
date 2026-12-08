@@ -60,7 +60,7 @@ async function main(){
    assert.equal(pdf.getTitle(),'Abbate – Bescheinigung über die Unterweisung');
    assert.equal(pdf.getPageCount(),1);
    assert.ok(movements.some(m=>m.text.includes('Kapitel 1.3 ADR / § 27 Abs. 5 GGVSEB')));
-   assert.ok(movements.some(m=>m.text==='Geburtsdatum: 01.01.1990'));
+   assert.ok(movements.some(m=>m.text==='Geburtsdatum: 1. Januar 1990'),'ADR PDF must show the exact birth date in the established long German format');
    assert.ok(movements.some(m=>m.text.includes('Beförderung von Gefahrgut erhalten hat.')));
    assert.ok(!movements.some(m=>/bestandene.*Prüfung/i.test(m.text)));
  }

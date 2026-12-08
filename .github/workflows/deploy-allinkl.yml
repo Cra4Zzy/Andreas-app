@@ -11,6 +11,8 @@ on:
       - "capacitor.config.json"
       - "tests/**"
       - "scripts/build-web.cjs"
+      - "scripts/verify-certificate-pdfs.cjs"
+      - "scripts/android-live-metadata.cjs"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/deploy-allinkl.yml"
