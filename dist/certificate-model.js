@@ -26,12 +26,13 @@
     if(!person||person.role!=='learner'||!person.id||!String(person.name||'').trim())throw Error('Bitte ein Teilnehmerkonto auswählen.');
     if(values.course===adr.course){
       if(values.proofType!=='adr'||!dateOK(values.completedAt)||values.completedAt>asOf)throw Error('Bitte das tatsächliche Unterweisungsdatum angeben.');
-      if(!dateOK(person.birthDate)||person.birthDate>values.completedAt||person.birthDate<'1900-01-01')throw Error('Bitte zuerst ein gültiges Geburtsdatum im Teilnehmerprofil hinterlegen.');
+      const birthDate=person.birthDate??'';
+      if(birthDate!==''&&(!dateOK(birthDate)||birthDate>values.completedAt||birthDate<'1900-01-01'))throw Error('Bitte das Geburtsdatum im Teilnehmerprofil prüfen.');
       if(!['none','email'].includes(values.notification))throw Error('Bitte eine Versandoption auswählen.');
       const accountEmail=String(person.email||'').trim();
       const email=values.notification==='email'&&values.recipientEmail!==undefined?String(values.recipientEmail).trim():accountEmail;
       if(values.notification==='email'&&(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))throw Error('Bitte eine gültige Empfänger-E-Mail-Adresse eingeben.');
-      return Object.freeze({student:person.id,name:person.name,email,alternateRecipient:values.notification==='email'&&email.toLowerCase()!==accountEmail.toLowerCase(),course:adr.course,label:adr.label,standard:adr.standard,completedAt:values.completedAt,notification:values.notification,field:null,title:adr.title,kind:'instruction',outcome:'attended',template:'adr',details:Object.freeze({birthDate:person.birthDate}),theory:false,practice:false});
+      return Object.freeze({student:person.id,name:person.name,email,alternateRecipient:values.notification==='email'&&email.toLowerCase()!==accountEmail.toLowerCase(),course:adr.course,label:adr.label,standard:adr.standard,completedAt:values.completedAt,notification:values.notification,field:null,title:adr.title,kind:'instruction',outcome:'attended',template:'adr',details:Object.freeze({birthDate}),theory:false,practice:false});
     }
     const course=courses.find(c=>c.id===values.course)||(values.course==='brandschutzhelfer'?{id:'brandschutzhelfer',label:'Brandschutzhelfer',standard:templates.fire.standard}:null);
     const type=values.proofType||'theory';

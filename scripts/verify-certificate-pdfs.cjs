@@ -54,16 +54,25 @@ async function main(){
  const adr=C.prepare({...p,birthDate:v.birthDate},{...v,course:C.adr.course,proofType:'adr'},'2026-11-19');
  assert.equal(adr.kind,'instruction');assert.equal(adr.outcome,'attended');
  const adrDetails=S.templateDetails(S.templates.adr,adr,adr.completedAt);
- for(const draft of [true,false]){
+ for(const birthDate of [v.birthDate,''])for(const draft of [true,false]){
    movements.length=0;
-   const pdf=await PDFDocument.load(await S.createPDF(p.name,C.adr.label,record,signature,draft,null,S.templates.adr,adrDetails));
+   const details=S.templateDetails(S.templates.adr,{...adr,details:{birthDate}},adr.completedAt);
+   const pdf=await PDFDocument.load(await S.createPDF(p.name,C.adr.label,record,signature,draft,null,S.templates.adr,details));
    assert.equal(pdf.getTitle(),'Abbate – Bescheinigung über die Unterweisung');
    assert.equal(pdf.getPageCount(),1);
    assert.ok(movements.some(m=>m.text.includes('Kapitel 1.3 ADR / § 27 Abs. 5 GGVSEB')));
-   assert.ok(movements.some(m=>m.text==='Geburtsdatum: 1. Januar 1990'),'ADR PDF must show the exact birth date in the established long German format');
+   assert.equal(movements.some(m=>m.text==='Geb. 01.01.1990'),!!birthDate);
+   assert.equal(movements.some(m=>m.text.startsWith('Geb. ')),!!birthDate);
+   assert.ok(movements.some(m=>m.text==='BESCHEINIGUNG ÜBER'));
+   assert.ok(movements.some(m=>m.text==='DIE UNTERWEISUNG'));
+   assert.ok(movements.some(m=>m.text.includes('Eignungs- und Tauglichkeitsbeurteilung G25')));
+   assert.ok(movements.some(m=>m.text.includes('Ausbilder für Brandschutzhelfer')));
+   assert.ok(movements.some(m=>m.text.includes('Ausbilder für Kranführer')));
+   assert.ok(movements.some(m=>m.text.includes('Unterweisungsdatum:')));
+   assert.ok(movements.some(m=>m.text.includes(draft?'Noch nicht ausgestellt':'AB-TEST')));
    assert.ok(movements.some(m=>m.text.includes('Beförderung von Gefahrgut erhalten hat.')));
    assert.ok(!movements.some(m=>/bestandene.*Prüfung/i.test(m.text)));
  }
- console.log('38 PDF generation cases passed; synthetic data, no issuance or mail.');
+ console.log('40 PDF generation cases passed; synthetic data, no issuance or mail.');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

@@ -31,7 +31,8 @@ function templateDetails(t:any,body:any,date:string){
  if(!t||body.template!==t.id||!body.details||typeof body.details!=="object"||Array.isArray(body.details))throw new Fault("Bitte vollständige Vorlagenangaben bestätigen.");
  const d=body.details;const clean=(v:any,max:number,label:string)=>{if(typeof v!=="string"||!v.trim()||v.trim().length>max||/[\x00-\x1f\x7f]/.test(v))throw new Fault(label+" bitte vollständig angeben.");return v.trim();};
  const out:Record<string,string>={};
- if(t.id==="cargo"||t.id==="rope"||t.id==="adr"){const v=d.birthDate;if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(Date.parse(v+"T12:00:00Z"))||new Date(v+"T12:00:00Z").toISOString().slice(0,10)!==v||v>date)throw new Fault("Ungültiges Geburtsdatum.");out.birthDate=v;}
+ if(t.id==="adr"&&d.birthDate===""){out.birthDate="";}
+ else if(t.id==="cargo"||t.id==="rope"||t.id==="adr"){const v=d.birthDate;if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(Date.parse(v+"T12:00:00Z"))||new Date(v+"T12:00:00Z").toISOString().slice(0,10)!==v||v>date)throw new Fault("Ungültiges Geburtsdatum.");out.birthDate=v;}
  if(t.id!=="cargo"&&t.id!=="adr"){if(body.theory!==true||body.practice!==true)throw new Fault("Theorie und Praxis müssen ausdrücklich bestätigt sein.");out.company=clean(d.company,100,"Unternehmen");out.location=clean(d.location,80,"Schulungsort");}
  if(t.id==="rope")out.birthPlace=clean(d.birthPlace,80,"Geburtsort");
  if(t.id==="fire"&&d.department)out.department=clean(d.department,100,"Abteilung / Bereich");
@@ -114,21 +115,45 @@ async function createPDF(name:string,label:string,record:any,signature:ArrayBuff
  // The logo is fetched only from the fixed public school asset, never from a request URL.
  try{const res=await fetch("https://app.gabelstaplerfahrschule-andreas.de/dist/assets/logo-abbate.png",{signal:AbortSignal.timeout(5000)});if(res.ok){const logo=await pdf.embedPng(await res.arrayBuffer());const scale=Math.min(49/logo.height,65/logo.width);p.drawImage(logo,{x:421-logo.width*scale/2,y:504,width:logo.width*scale,height:logo.height*scale});}}catch{/* school name remains visible */}
  center("FAHRSCHULE ANDREAS ABBATE",485,12,bold);
- center(special?.id==="adr"?"BESCHEINIGUNG":"Z E R T I F I K A T",428,42,serif);
+
+ // Dedicated ADR layout: exact substance and qualification footer from the school's reference,
+ // using the existing Abbate border, typography, logo and approved signature.
+ if(special?.id==="adr"){
+  center("BESCHEINIGUNG ÜBER",443,29,serif);
+  center("DIE UNTERWEISUNG",410,29,serif);
+  center("für",383,14,regular,muted);
+  center(name,348,30,serif);
+  if(details.birthDate)center("Geb. "+details.birthDate.split("-").reverse().join("."),322,15,bold);
+  center("gemäß Kapitel 1.3 ADR / § 27 Abs. 5 GGVSEB.",282,16,bold);
+  center("Hiermit wird bestätigt, dass die oben genannte Person eine",248,14);
+  center("aufgabenbezogene Unterweisung gemäß Kapitel 1.3 ADR für den",227,14);
+  center("Umgang mit und die Beförderung von Gefahrgut erhalten hat.",206,14);
+  center("Unterweisungsdatum: "+textDate(record.completed_at),180,12,bold);
+  const sig=await pdf.embedPng(signature),scale=Math.min(155/sig.width,36/sig.height);
+  p.drawImage(sig,{x:421-sig.width*scale/2,y:130,width:sig.width*scale,height:sig.height*scale});
+  p.drawLine({start:{x:287,y:128},end:{x:555,y:128},color:gold,thickness:.8});
+  center("Andreas Abbate",115,11,bold);
+  center("Dozent & Prüfer",102,10,bold);
+  const qualifications=[
+   "Ausbildung Abseilen aus Höhen Grundsatz 312-001 / Ausbildung für Fahr-Steuerpersonal/Gabelstaplerfahrer /",
+   "Ausbilder für Teleskopmaschinen nach DGUV Vorschrift / Ausbilder für Hebebühnen/Hubarbeitsbühnen /",
+   "Ausbilder für Kranführer nach DGUV Vorschrift / Ausbilder für Erdbaumaschinenführer DGUV Vorschrift / Ausbilder für Ladungssicherung nach VDI /",
+   "Ausbilder für Abseiltraining - ABSTURZSICHERUNG PSAag / Ausbilder für Brandschutzhelfer nach DGUV Vorschrift /",
+   "Eignungs- und Tauglichkeitsbeurteilung G25 für Fahr- und Steuerpersonal DGUV Vorschrift"
+  ];
+  qualifications.forEach((line,i)=>center(line,87-i*12,10,regular,muted));
+  center(draft?"PDF-Vorschau · Noch nicht ausgestellt":"Schulungsnachweis · "+record.reference,27,10,bold,muted);
+  pdf.setTitle("Abbate – "+special.proof);pdf.setAuthor("Fahrschule Andreas Abbate");
+  return await pdf.saveAsBase64();
+ }
+ center("Z E R T I F I K A T",428,42,serif);
  const annual=label===annualLabel;
  if(special){
-  const sub=special.id==="adr"?"ÜBER DIE UNTERWEISUNG":special.id==="cargo"?"TEILNAHMEBESCHEINIGUNG":special.id==="rope"?"AUSBILDUNGSNACHWEIS":"AUSBILDUNGSBESCHEINIGUNG";
+  const sub=special.id==="cargo"?"TEILNAHMEBESCHEINIGUNG":special.id==="rope"?"AUSBILDUNGSNACHWEIS":"AUSBILDUNGSBESCHEINIGUNG";
   center(sub,403,13,bold,gold);
   center("Hiermit bestätigen wir, dass",365,12,regular,muted);
   center(name,333,30,serif);
-  if(special.id==="adr"){
-   center("Geburtsdatum: "+textDate(details.birthDate),306,12,regular,muted);
-   center("gemäß Kapitel 1.3 ADR / § 27 Abs. 5 GGVSEB",270,16,bold);
-   center("Hiermit wird bestätigt, dass die oben genannte Person eine",235,14);
-   center("aufgabenbezogene Unterweisung gemäß Kapitel 1.3 ADR für den",215,14);
-   center("Umgang mit und die Beförderung von Gefahrgut erhalten hat.",195,14);
-   center("Unterweisungsdatum: "+textDate(record.completed_at),157,12,bold);
-  }else if(special.id==="cargo"){
+  if(special.id==="cargo"){
    center("Geburtsdatum: "+textDate(details.birthDate),306,12,regular,muted);
    center("erfolgreich an der Schulung",276,14);
    center("Ladungssicherung nach VDI 2700ff",245,22,bold);
@@ -271,7 +296,7 @@ Deno.serve(async req=>{
    const practice=body.examType==="practice";
    if((body.examType!==undefined&&!practice)||(practice&&(special||!fields.includes(label))))throw new Fault("Ungültige Prüfungsart.");
    const details=special?templateDetails(special,body,date):{};
-   if(special?.id==="adr"&&(!profile.birth_date||details.birthDate!==profile.birth_date))throw new Fault("Geburtsdatum im Teilnehmerprofil fehlt oder wurde geändert. Bitte neu laden.",409);
+   if(special?.id==="adr"&&(details.birthDate||null)!==(profile.birth_date||null))throw new Fault("Geburtsdatum im Teilnehmerprofil wurde geändert. Bitte neu laden.",409);
    const pdf=await createPDF(profile.display_name,label,{completed_at:date,reference:"ENTWURF"},await sig.arrayBuffer(),true,field,special,details,practice);
    return json({pdf,draft:true});
   }
@@ -327,9 +352,9 @@ Deno.serve(async req=>{
   const {data:sig,error:sigError}=await admin.storage.from(bucket).download(signaturePath(r.school_id));
   if(sigError||!sig)throw new Fault("Die freigegebene Unterschrift muss zuerst hinterlegt werden.",409);
   const details=special?templateDetails(special,body,r.completed_at):{};
-  if(special?.id==="adr"&&(!profile.birth_date||details.birthDate!==profile.birth_date))throw new Fault("Geburtsdatum im Teilnehmerprofil fehlt oder wurde geändert. Bitte neu laden.",409);
+  if(special?.id==="adr"&&(details.birthDate||null)!==(profile.birth_date||null))throw new Fault("Geburtsdatum im Teilnehmerprofil wurde geändert. Bitte neu laden.",409);
   const pdf=await createPDF(profile.display_name,label,r,await sig.arrayBuffer(),false,isAnnual(r)?annualFields.get(title)||null:null,special,details,practice);
-  const {error:saveError}=await admin.rpc(special?.id==="adr"?"abbate_save_adr_certificate_pdf":"abbate_save_certificate_pdf",{...(special?.id==="adr"?{p_birth_date:details.birthDate}:{}),p_id:r.id,p_actor:auth.user.id,p_name:profile.display_name,p_course:r.course_id,p_date:r.completed_at,p_kind:r.kind,p_outcome:r.outcome,p_pdf:pdf,p_invalidated:existing?.invalidated_at||null});
+  const {error:saveError}=await admin.rpc(special?.id==="adr"?"abbate_save_adr_certificate_pdf":"abbate_save_certificate_pdf",{...(special?.id==="adr"?{p_birth_date:details.birthDate||null}:{}),p_id:r.id,p_actor:auth.user.id,p_name:profile.display_name,p_course:r.course_id,p_date:r.completed_at,p_kind:r.kind,p_outcome:r.outcome,p_pdf:pdf,p_invalidated:existing?.invalidated_at||null});
   if(saveError){const allowed=["Teilnehmername wurde geändert. Bitte Vorschau neu laden.","Prüfungsdaten wurden geändert. Bitte Vorschau neu laden.","Zertifikat wurde zwischenzeitlich geändert. Bitte neu laden.","Ein Zertifikatsversand läuft noch. Bitte später neu ausstellen."];throw new Fault(allowed.includes(saveError.message)?saveError.message:"Zertifikat konnte nicht gespeichert werden. Bitte neu laden.",409);}
   return json({pdf,reference:r.reference,mailStatus:"not_sent"});
  }catch(e){if(e instanceof Fault)return json({error:e.message},e.status);console.error("Certificate operation failed",e instanceof Error?e.name:"unknown");return json({error:"Zertifikatsdienst momentan nicht verfügbar."},500);}
