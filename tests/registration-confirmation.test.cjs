@@ -31,7 +31,7 @@ test('rate-limit feedback handles the actual Supabase cooldown error',()=>{
 });
 
 test('login screen loads updated registration scripts and styling',()=>{
-  assert.match(html,/portal\.js\?v=27/);
+  assert.match(html,/portal\.js\?v=28/);
   assert.match(html,/portal\.css\?v=10/);
   assert.match(html,/backend\.js\?v=11/);
 });

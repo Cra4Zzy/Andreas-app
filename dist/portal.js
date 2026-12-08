@@ -62,11 +62,25 @@
       for(let i=0;i<ids.length;i+=100){const result=await certCall({action:'list',ids:ids.slice(i,i+100)});for(const row of result.certificates||[])certRecords.set(row.completion_id,row);}
     }catch{certStatus.listUnavailable=true;certRecords.clear();}
   }
-  function downloadCertificate(data){
+  function certificateFilename(person,record,reference){
+    // Portable file names: preserve Unicode letters and numbers, remove path
+    // separators and controls, and limit the total UTF-8 byte length.
+    const component=(value,fallback,maxBytes)=>{
+      const clean=String(value??'').normalize('NFC').replace(/[^\p{L}\p{M}\p{N}-]+/gu,'-').replace(/-+/g,'-').replace(/^-|-$/g,'')||fallback;
+      let result='',length=0;
+      for(const ch of clean){const cp=ch.codePointAt(0),size=cp<=127?1:cp<=2047?2:cp<=65535?3:4;if(length+size>maxBytes)break;result+=ch;length+=size;}
+      return result.replace(/-+$/,'')||fallback;
+    };
+    const name=component(person?.name,'Teilnehmer',85);
+    const title=component(record?.title,'Zertifikat',100);
+    const ref=component(reference,'Referenz',40);
+    return name+'_'+title+'_'+ref+'.pdf';
+  }
+  function downloadCertificate(data,person,record){
     if(!data.pdf||!data.reference)throw Error('Keine PDF erhalten.');
     const bytes=Uint8Array.from(atob(data.pdf),x=>x.charCodeAt(0));
     const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
-    const a=document.createElement('a');a.href=url;a.download='Abbate-'+data.reference.replace(/[^A-Za-z0-9-]/g,'')+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+    const a=document.createElement('a');a.href=url;a.download=certificateFilename(person,record,data.reference);a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
   function mailLabel(status){return ({accepted:'Vom Mailserver angenommen',sending:'Versand läuft – nicht erneut senden',uncertain:'Versand unklar – Postfach prüfen',not_sent:'Keine E-Mail versendet.'})[status]||'Keine E-Mail versendet.';}
   function mailFeedback(data){return mailLabel(data.mailStatus)+(data.mailError?' – '+data.mailError:'');}
@@ -1049,7 +1063,7 @@
         payload.reissue=!!stored?.invalidated_at;
       }
       certButton.disabled=true;
-      try{const data=await certCall(payload);if(action==='download')downloadCertificate(data);else{await load();admin();notice(action==='mail'||action==='mail_batch'?mailFeedback(data):'Zertifikat ausgestellt.');}}
+      try{const data=await certCall(payload);if(action==='download')downloadCertificate(data,person,record);else{await load();admin();notice(action==='mail'||action==='mail_batch'?mailFeedback(data):'Zertifikat ausgestellt.');}}
       catch(e){const error=certButton.closest('#certificate-overview')?.querySelector('#cert-overview-error')||certButton.closest('[data-record-id]')?.querySelector('[data-certificate-error]');if(error)error.textContent=e.message;notice(e.message);}finally{certButton.disabled=false;}
       return;
     }
