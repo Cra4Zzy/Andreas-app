@@ -407,7 +407,7 @@ body[data-view=admin] #payment-overview-dialog .abbate-payment-overview-heading{
 body[data-view=admin] #payment-overview-dialog .abbate-payment-accordions{gap:10px}
 body[data-view=admin] #payment-overview-dialog .abbate-payment-person{border:1px solid #c3d2c8}
 body[data-view=admin] #payment-overview-dialog .abbate-payment-overview-search input{max-width:100%}
-body[data-view=admin] .abbate-account-company{font-weight:800!important;color:#2b6956!important;font-size:15px!important}
+body[data-view=admin] .portal-account-heading .abbate-account-company{font-weight:800;color:#e7f5ec;font-size:15px;opacity:1}
 body[data-view=admin] .abbate-admin-company{margin:0;padding:13px 16px}
 body[data-view=admin] .abbate-admin-company details>summary{cursor:pointer;font-weight:750}
 body[data-view=admin] .abbate-admin-company form{display:grid;gap:9px;max-width:510px;padding-top:14px}
@@ -474,3 +474,6 @@ body[data-view=admin] .primary:focus-visible,body[data-view=admin] .secondary:fo
 body[data-view=admin] .secondary:not(:disabled):hover{background:#dff1e4}
 body[data-view=admin] .abbate-payment-confirmed{background:#ccebd5;color:#155a36}
 body[data-view=admin] .annual-stage2-option:has(input:checked){background:#d4efdc;border-color:#238052}
+
+/* Payment states: open = red, reported = amber, confirmed = green. */
+body[data-view=admin] .abbate-payment-badge.abbate-payment-open{background:#fde8e8;color:#a61b1b;box-shadow:inset 0 0 0 1px #efb5b5}

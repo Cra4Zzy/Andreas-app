@@ -12,8 +12,17 @@ test('refreshed brand colors meet normal-text WCAG AA contrast in key UI pairing
  assert.match(learning,/\.primary\{[^}]*background:#105c46/);
 });
 test('refreshed styles are versioned for browser and service worker updates',()=>{
- assert.match(read('dist/verwaltung.html'),/admin-workspace\.css\?v=26/);
+ assert.match(read('dist/verwaltung.html'),/admin-workspace\.css\?v=27/);
  for(const page of ['verwaltung','konto','nachweise'])assert.match(read('dist/'+page+'.html'),/portal-experience\.css\?v=5/);
  assert.match(read('dist/index.html'),/experience\.css\?v=16/);
  assert.match(read('dist/sw.js'),/"\.\/experience\.css\?v=16"/);
+});
+test('company text on green header and open payment badge use accessible colors',()=>{
+ const css=read('dist/admin-workspace.css');
+ assert.match(css,/\.portal-account-heading \.abbate-account-company\{[^}]*color:#e7f5ec/);
+ assert.match(css,/\.abbate-payment-badge\.abbate-payment-open\{background:#fde8e8;color:#a61b1b/);
+ assert.match(css,/\.abbate-payment-confirmed\{background:#ccebd5;color:#155a36/);
+ for(const [a,b] of [['e7f5ec','105c46'],['a61b1b','fde8e8']]){
+  const x=luminance(a),y=luminance(b);assert.ok((Math.max(x,y)+.05)/(Math.min(x,y)+.05)>=4.5,a+' on '+b);
+ }
 });
