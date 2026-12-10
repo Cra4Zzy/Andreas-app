@@ -73,6 +73,14 @@ async function main(){
    assert.ok(movements.some(m=>m.text.includes('Beförderung von Gefahrgut erhalten hat.')));
    assert.ok(!movements.some(m=>/bestandene.*Prüfung/i.test(m.text)));
  }
- console.log('40 PDF generation cases passed; synthetic data, no issuance or mail.');
+ for(const draft of [true,false]){
+   movements.length=0;
+   const pdf=await PDFDocument.load(await S.createPDF(p.name,'Teleskopmaschinen',record,signature,draft,null,null,{},true));
+   assert.equal(pdf.getTitle(),'Abbate – Nachweis der Praxisprüfung');
+   assert.equal(pdf.getPageCount(),1);
+   assert.ok(movements.some(m=>m.text==='Teleskopmaschinen'));
+   assert.ok(movements.some(m=>m.text.includes('308-009')));
+ }
+ console.log('46 PDF generation cases passed; synthetic data, no issuance or mail.');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
