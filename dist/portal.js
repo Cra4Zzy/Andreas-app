@@ -107,7 +107,7 @@
   }
   function session(){return state?.me?.id;}
   function canManageRoles(){return state?.me?.role==='admin'&&state.me.id==='353aceca-8524-4a28-bbd2-3b1026ab323e';}
-  function syncShell(){const link=document.querySelector('[data-nav="admin"]');if(link)link.hidden=!state?.me||!B.isStaff(state.me);}
+  function syncShell(){const link=document.querySelector('[data-nav="admin"]');if(link)link.hidden=!state?.me||!B.isStaff(state.me);document.body.dataset.authEntry=view==='login'&&!state?.me?'true':'false';}
   function notice(text){document.querySelector('#portal-status').textContent=text;}
   const uuid=()=>globalThis.crypto?.randomUUID?.()||'local-'+Date.now().toString(36)+'-'+Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
   
@@ -116,7 +116,7 @@
   function recordCard(r,editable=false){return `<article class="portal-record" data-record-id="${safe(r.id)}"><div class="portal-record-top"><span>${safe(M.kinds[r.kind])}</span><span class="portal-result ${r.outcome}">${r.outcome==='failed'?'×':'✓'} ${safe(M.outcomes[r.outcome])}</span></div><h3>${safe(r.title)}</h3><dl><div><dt>Durchgeführt am</dt><dd>${day(r.completedAt)}</dd></div><div><dt>Erfasst durch</dt><dd>Fahrschule Abbate</dd></div><div><dt>Referenz</dt><dd>${safe(r.reference)}</dd></div></dl>${certActions(r,editable)}${editable?`<label class="portal-result-edit">Ergebnis ändern<select data-result="${safe(r.id)}">${Object.entries(M.outcomes).filter(([value])=>r.kind!=='exam'||value!=='attended').map(([value,label])=>`<option value="${value}" ${r.outcome===value?'selected':''}>${safe(label)}</option>`).join('')}</select></label><button class="portal-text" data-revoke="${safe(r.id)}">Fehleintrag zurückziehen</button>`:''}</article>`;}
   let resendUntil=0,resendBusy=false;
   function resendControl(){return '<button type="button" class="secondary" data-resend-confirmation '+(resendBusy||Date.now()<resendUntil?'disabled':'')+'>Bestätigungs-E-Mail erneut senden</button><p class="portal-hint" data-resend-status role="status" aria-live="polite"></p>';}
-  function syncResendControls(){root.querySelectorAll('[data-resend-confirmation]').forEach(b=>{b.disabled=resendBusy||Date.now()<resendUntil;});}
+  function syncResendControls(){root.querySelectorAll('[data-resend-confirmation]').forEach(b=>{b.disabled=resendBusy||Date.now()<resendUntil;});syncAuthNavigation();}
   async function resendConfirmation(){
     if(view!=='login'||state?.me||resendBusy||Date.now()<resendUntil)return;
     const input=root.querySelector('#login-form [name="email"]');
@@ -176,8 +176,56 @@
     }
     return {first_name,last_name,display_name};
   }
+  function syncAuthNavigation(){
+    const busy=resendBusy||!!root.querySelector('[data-auth-entry] form[data-busy="true"]');
+    root.querySelectorAll('button[data-auth-view]').forEach(button=>{button.disabled=busy;});
+  }
+  function selectAuthView(mode,focus=true){
+    const entry=root.querySelector('[data-auth-entry]');
+    if(view!=='login'||state?.me||!entry||!['choice','login','register'].includes(mode))return;
+    if(resendBusy||entry.querySelector('form[data-busy="true"]'))return;
+    entry.dataset.authScreen=mode;
+    entry.querySelectorAll('[data-auth-panel]').forEach(panel=>{panel.hidden=panel.dataset.authPanel!==mode;});
+    if(focus){
+      const title=entry.querySelector('[data-auth-panel="'+mode+'"] [data-auth-title]');
+      title?.focus({preventScroll:true});
+      entry.querySelector('[data-auth-panel="'+mode+'"]')?.scrollIntoView?.({block:'start',behavior:'auto'});
+    }
+  }
   function login(){
-    root.innerHTML=`<section class="portal-login-heading"><span class="portal-eyebrow">Persönlicher Zugang</span><h1>Schulungen und Prüfungsergebnisse</h1><p>Melde dich an, um die von deiner Fahrschule dokumentierten Schulungen und Prüfungsergebnisse einzusehen.</p></section><div class="portal-login-grid"><section class="portal-panel"><span class="portal-step">01 / Bereits registriert</span><h2>Deinen Bereich öffnen</h2><form id="login-form"><label>E-Mail-Adresse<input type="email" name="email" required autocomplete="username" maxlength="254"></label><label>Passwort<input type="password" name="password" required autocomplete="current-password"></label><button class="primary" type="submit">Anmelden ↗</button><p role="alert" class="portal-error"></p></form><div class="portal-actions"><button class="portal-text" data-recovery>Passwort vergessen?</button>${resendControl()}</div></section><section class="portal-panel"><span class="portal-step">02 / Registrierung</span><h2>Konto erstellen</h2><p class="portal-hint">Die Registrierung ist kostenfrei. <strong>Wichtig:</strong> Nach dem Absenden musst du deine E-Mail-Adresse über einen Link in deinem Postfach bestätigen. Erst danach kannst du dich anmelden. Nach der Bestätigung steht dir der Lernzugang direkt zur Verfügung. Es entsteht kein Abonnement.</p><aside class="portal-spam-warning"><strong>Wichtig: Spamordner prüfen!</strong><p>Die Bestätigungs-E-Mail kann im Spamordner landen. Verschiebe sie gegebenenfalls in den Posteingang und öffne dort den Bestätigungslink.</p></aside><form id="register-form"><p class="portal-hint"><strong>Wichtig für deine Prüfung: Gib deinen echten und vollständigen Vor- und Nachnamen an, wie er auf deinem Ausweis steht. Keine Spitznamen.</strong></p><label>Vorname<input name="firstName" type="text" maxlength="120" required autocomplete="given-name"></label><label>Nachname<input name="lastName" type="text" maxlength="120" required autocomplete="family-name"></label>${birthDateField()}${participantOriginFields()}<label>E-Mail-Adresse<input name="email" type="email" maxlength="254" required autocomplete="email" autocapitalize="none" spellcheck="false" aria-describedby="register-error"></label><label>Passwort<input name="password" type="password" minlength="12" required autocomplete="new-password" aria-describedby="password-hint"></label><p id="password-hint" class="portal-hint">Mindestens 12 Zeichen. Verwende ein eigenes, sicheres Passwort.</p><label class="portal-consent"><input type="checkbox" name="termsAccepted" value="yes" required> <span>Ich akzeptiere die <a href="./agb.html" target="_blank" rel="noopener">AGB und Nutzungsbedingungen</a> (Fassung 28.11.2026).</span></label><p class="portal-hint">Unsere <a href="./datenschutz.html" target="_blank" rel="noopener">Datenschutzerklärung</a> und Informationen zu <a href="./widerruf.html" target="_blank" rel="noopener">Widerruf und Verbraucherrechten</a> kannst du jederzeit einsehen. Die Registrierung ist kostenlos und keine Bestellung.</p><button class="secondary" type="submit">Konto registrieren</button><p id="register-error" role="alert" class="portal-error"></p></form></section></div>`;
+    // Keep typed credentials and the selected view in the DOM when the user
+    // returns from a password manager or another tab. Never persist them.
+    if(root.querySelector('[data-auth-entry]'))return;
+    root.innerHTML=`<div class="portal-auth-entry" data-auth-entry data-auth-screen="choice">
+      <section data-auth-panel="choice" aria-labelledby="auth-choice-title">
+        <header class="portal-auth-heading">
+          <span class="portal-eyebrow">Willkommen im Lernraum</span>
+          <h1 id="auth-choice-title" data-auth-title tabindex="-1">Wie möchtest du starten?</h1>
+          <p>Wähle den passenden Zugang für dich.</p>
+        </header>
+        <div class="portal-auth-choices">
+          <section class="portal-auth-card portal-auth-card-new" aria-labelledby="auth-new-title">
+            <svg class="portal-auth-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="5"/><path d="M2 28v-3a10 10 0 0 1 20 0v3M26 10v10M21 15h10"/></svg>
+            <h2 id="auth-new-title">Ich bin neu hier</h2>
+            <p>Erstelle zuerst dein persönliches Konto.</p>
+            <button type="button" class="primary portal-auth-register-button portal-auth-choice-button" data-auth-view="register"><span>Neues Konto erstellen</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+            <small class="portal-auth-card-note">Danach E-Mail-Adresse bestätigen.</small>
+          </section>
+          <section class="portal-auth-card" aria-labelledby="auth-existing-title">
+            <svg class="portal-auth-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="5"/><path d="M2 28v-3a10 10 0 0 1 20 0v3M22 14l3 3 6-7"/></svg>
+            <h2 id="auth-existing-title">Ich habe bereits ein Konto</h2>
+            <p>Nutze die E-Mail-Adresse und das Passwort deines Abbate-Kontos.</p>
+            <button type="button" class="primary portal-auth-choice-button" data-auth-view="login"><span>Einloggen</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+            <button type="button" class="portal-text portal-auth-card-note" data-recovery>Passwort vergessen?</button>
+          </section>
+        </div>
+        <p class="portal-auth-device-note">Ein Konto für alle Geräte.</p>
+      </section>
+      <section class="portal-panel portal-auth-form" data-auth-panel="login" aria-labelledby="auth-login-title" hidden><button type="button" class="portal-text portal-auth-back" data-auth-view="choice"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Zurück zur Auswahl</span></button><span class="portal-eyebrow">Bestehendes Konto</span><h1 id="auth-login-title" data-auth-title tabindex="-1">Einloggen</h1><p class="portal-auth-intro">Nutze die E-Mail-Adresse und das Passwort deines Abbate-Kontos.</p><form id="login-form"><label>E-Mail-Adresse<input type="email" name="email" required autocomplete="username" maxlength="254"></label><label>Passwort<input type="password" name="password" required autocomplete="current-password"></label><button class="primary" type="submit">Einloggen</button><p role="alert" class="portal-error"></p></form><div class="portal-actions"><button class="portal-text" data-recovery>Passwort vergessen?</button>${resendControl()}</div><p class="portal-auth-switch"><span>Noch kein Konto?</span> <button type="button" class="portal-text" data-auth-view="register">Neues Konto erstellen</button></p></section>
+      <section class="portal-panel portal-auth-form portal-auth-registration" data-auth-panel="register" aria-labelledby="auth-register-title" hidden><button type="button" class="portal-text portal-auth-back" data-auth-view="choice"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Zurück zur Auswahl</span></button><span class="portal-eyebrow">Ich bin neu hier</span><h1 id="auth-register-title" data-auth-title tabindex="-1">Neues Konto erstellen</h1><p class="portal-hint">Die Registrierung ist kostenfrei. <strong>Wichtig:</strong> Nach dem Absenden musst du deine E-Mail-Adresse über einen Link in deinem Postfach bestätigen. Erst danach kannst du dich anmelden. Nach der Bestätigung steht dir der Lernzugang direkt zur Verfügung. Es entsteht kein Abonnement.</p><aside class="portal-spam-warning"><strong>Wichtig: Spamordner prüfen!</strong><p>Die Bestätigungs-E-Mail kann im Spamordner landen. Verschiebe sie gegebenenfalls in den Posteingang und öffne dort den Bestätigungslink.</p></aside><form id="register-form"><p class="portal-hint"><strong>Wichtig für deine Prüfung: Gib deinen echten und vollständigen Vor- und Nachnamen an, wie er auf deinem Ausweis steht. Keine Spitznamen.</strong></p><label>Vorname<input name="firstName" type="text" maxlength="120" required autocomplete="given-name"></label><label>Nachname<input name="lastName" type="text" maxlength="120" required autocomplete="family-name"></label>${birthDateField()}${participantOriginFields()}<label>E-Mail-Adresse<input name="email" type="email" maxlength="254" required autocomplete="email" autocapitalize="none" spellcheck="false" aria-describedby="register-error"></label><label>Passwort<input name="password" type="password" minlength="12" required autocomplete="new-password" aria-describedby="password-hint"></label><p id="password-hint" class="portal-hint">Mindestens 12 Zeichen. Verwende ein eigenes, sicheres Passwort.</p><label class="portal-consent"><input type="checkbox" name="termsAccepted" value="yes" required> <span>Ich akzeptiere die <a href="./agb.html" target="_blank" rel="noopener">AGB und Nutzungsbedingungen</a> (Fassung 28.11.2026).</span></label><p class="portal-hint">Unsere <a href="./datenschutz.html" target="_blank" rel="noopener">Datenschutzerklärung</a> und Informationen zu <a href="./widerruf.html" target="_blank" rel="noopener">Widerruf und Verbraucherrechten</a> kannst du jederzeit einsehen. Die Registrierung ist kostenlos und keine Bestellung.</p><button class="primary portal-auth-register-button" type="submit">Konto registrieren</button><p id="register-error" role="alert" class="portal-error"></p></form><p class="portal-auth-switch"><span>Bereits registriert?</span> <button type="button" class="portal-text" data-auth-view="login">Einloggen</button></p></section>
+    </div>`;
+    if(location.hash==='#registrieren')selectAuthView('register',false);
+    else if(location.hash==='#anmelden'||location.search==='?next=verwaltung')selectAuthView('login',false);
   }
   function registrationComplete(email){
     // Do not hide the next steps in a short-lived toast: successful signup still requires e-mail confirmation.
@@ -840,6 +888,7 @@
     event.preventDefault();if(form.dataset.busy)return;
     const values=Object.fromEntries(new FormData(form));form.dataset.busy='true';form.setAttribute('aria-busy','true');
     const submit=event.submitter;if(submit)submit.disabled=true;
+    if(form.id==='login-form'||form.id==='register-form')syncAuthNavigation();
     if(['certificate-form','annual-certificate-form','adr-certificate-form'].includes(form.id)&&(!submit||submit.value==='preview'))form.querySelector('[data-certificate-preview]')?.setAttribute('data-abbate-update-block','');
     try{
       let result;
@@ -998,7 +1047,7 @@
       const msg=['invalid_registration_name','invalid_participant_origin'].includes(error?.code)||form.id==='admin-name-form'?error.message:B.message(error);
       const el=form.querySelector('[role="alert"]');if(el)el.textContent=msg;notice(msg);
     }
-    finally{delete form.dataset.busy;form.removeAttribute('aria-busy');if(submit)submit.disabled=['certificate-form','annual-certificate-form','adr-certificate-form'].includes(form.id)&&submit.value==='issue'&&!certificatePreviewReady;}
+    finally{delete form.dataset.busy;form.removeAttribute('aria-busy');if(submit)submit.disabled=['certificate-form','annual-certificate-form','adr-certificate-form'].includes(form.id)&&submit.value==='issue'&&!certificatePreviewReady;if(form.id==='login-form'||form.id==='register-form')syncAuthNavigation();}
   });
   root.addEventListener('keydown',event=>{
     if(event.key==='Escape'&&event.target.closest('#account-picker')&&window.matchMedia('(max-width:700px)').matches){
@@ -1051,6 +1100,8 @@
     if(event.target.id==='record-kind'){const title=document.querySelector('#record-form [name="title"]');title.maxLength=event.target.value==='annual_instruction'?176:200;const outcome=document.querySelector('#record-outcome');outcome.querySelector('[value="attended"]').disabled=event.target.value==='exam';if(event.target.value==='exam'&&outcome.value==='attended')outcome.value='passed';}
   });
   root.addEventListener('click',async event=>{
+    const authChoice=event.target.closest('button[data-auth-view]');
+    if(authChoice){if(!authChoice.disabled)selectAuthView(authChoice.dataset.authView);return;}
     const stat=event.target.closest('[data-account-stat]');
     if(stat&&view==='admin'&&B.isStaff(state?.me)){selectAccountStat(stat.dataset.accountStat);return;}
     if(event.target.closest('[data-payment-overview-open]')){
@@ -1235,3 +1286,4 @@
   addEventListener('abbate:language-change',()=>{if(view==='reader'||(view==='admin'&&!document.querySelector('[data-certificate-preview][data-abbate-update-block]')))render();});
   render();
 })();
+
