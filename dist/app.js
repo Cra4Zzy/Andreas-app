@@ -128,6 +128,12 @@ function courseProgress(courseId,correct=correctlyAnsweredQuestions()){
  const questions=courseQuestions(courseId);
  return {done:questions.filter(q=>correct.has(q.id)).length,total:questions.length};
 }
+function examReadinessNotice(courseId,{done,total}=courseProgress(courseId)){
+ // Readiness measures unique correct questions against the entire course pool.
+ // Never round the ratio or use the latest practice round to unlock this hint.
+ if(!(total>0&&done*100>=total*80))return '';
+ return '<aside class="exam-readiness" aria-label="Prüfungsbereitschaft" data-ready-course="'+esc(courseId)+'"><div class="exam-readiness-copy"><div class="exam-readiness-title">'+icon('check')+'<strong>Du bist prüfungsbereit</strong><span class="exam-readiness-percent">'+Math.floor(done/total*100)+' %</span></div><p class="exam-readiness-detail">'+done+' von '+total+' Fragen richtig beantwortet</p></div><button type="button" class="primary exam-readiness-start" data-action="confirm-exam-course" data-course="'+esc(courseId)+'">Theorieprüfung starten '+icon('arrow')+'</button></aside>';
+}
 function rememberAnswered(id){
  if(!QUESTIONS.some(q=>q.id===id))return;
  const user=student().id;
@@ -207,18 +213,21 @@ function home() {
 }
 
 function learning() {
- const cards=COURSES.map((course,i)=>
+ const correct=correctlyAnsweredQuestions();
+ const cards=COURSES.map((course,i)=>{
+ const progress=courseProgress(course.id,correct),readiness=examReadinessNotice(course.id,progress);
+ return (
  '<article class="qualification-card '+(course.active?'qualification-available':'qualification-upcoming')+'">'+
  '<div class="qualification-visual">'+courseArtwork(course,'hero')+'<div class="qualification-visual-title"><div class="qualification-symbol '+course.color+'">'+icon(course.icon)+'</div><h2>'+esc(course.name)+'</h2></div></div>'+
  '<div class="qualification-top"><span class="qualification-index">0'+(i+1)+' / '+String(COURSES.length).padStart(2,'0')+'</span><span class="qualification-badge '+(course.active?'live':'upcoming')+'">'+(courseQuestions(course.id).length+' Fragen im Pool')+'</span></div>'+
  '<p>'+esc(course.desc)+'</p>'+ 
- '<div class="course-learning-progress"><span>'+courseProgress(course.id).done+' von '+courseProgress(course.id).total+' Fragen richtig beantwortet</span><div class="course-learning-progress-track" role="progressbar" aria-label="'+esc(course.name)+' richtig beantwortete Fragen" aria-valuemin="0" aria-valuemax="'+courseProgress(course.id).total+'" aria-valuenow="'+courseProgress(course.id).done+'"><span style="width:'+Math.round(courseProgress(course.id).done/Math.max(1,courseProgress(course.id).total)*100)+'%"></span></div></div>'+
+ '<div class="course-learning-progress"><span>'+progress.done+' von '+progress.total+' Fragen richtig beantwortet</span><div class="course-learning-progress-track" role="progressbar" aria-label="'+esc(course.name)+' richtig beantwortete Fragen" aria-valuemin="0" aria-valuemax="'+progress.total+'" aria-valuenow="'+progress.done+'"><span style="width:'+Math.round(progress.done/Math.max(1,progress.total)*100)+'%"></span></div></div>'+readiness+
  '<div class="qualification-footer">'+(course.active
-  ?'<button class="primary qualification-cta" data-action="start-learn" data-course="'+esc(course.id)+'">'+Math.min(ROUND_QUESTION_LIMIT,courseQuestions(course.id).length)+' Fragen üben '+icon('arrow')+'</button><button class="text-link" data-action="start-exam" data-course="'+esc(course.id)+'">Theorieprüfung '+icon('arrow')+'</button>'
+  ?'<button class="primary qualification-cta" data-action="start-learn" data-course="'+esc(course.id)+'">'+Math.min(ROUND_QUESTION_LIMIT,courseQuestions(course.id).length)+' Fragen üben '+icon('arrow')+'</button>'+(readiness?'':'<button class="text-link" data-action="start-exam" data-course="'+esc(course.id)+'">Theorieprüfung '+icon('arrow')+'</button>')
   :'<span class="qualification-awaiting">Lernmaterial noch nicht verfügbar</span>')+'</div>'+
  '<p class="form-caption">Fachliche Grundlage: <a href="'+esc(PRACTICE_BANK.courses[course.id].url)+'" target="_blank" rel="noopener noreferrer">'+esc(PRACTICE_BANK.courses[course.id].source)+'</a></p>'+
  '</article>'
- ).join('');
+ );}).join('');
  return heading('Deine Ausbildung','Was möchtest du lernen?','Wähle deinen Ausbildungsbereich. Alle sieben Bereiche enthalten Übungsfragen. Die fachliche Freigabe durch die Fahrschule steht noch aus.',accessLine())+
  (selectedLanguage==='de'||QUESTION_LOCALES[selectedLanguage]?'':'<p class="form-caption">Übersetzung der Übungsfragen momentan nicht verfügbar; deutsche Texte werden angezeigt.</p>')+
   '<p class="adaptive-learning-note">Deine Auswahl passt sich an: Neue Fragen zuerst, Fehler zeitversetzt wiederholen und sicher beantwortete Fragen in größeren Abständen auffrischen.</p><section class="qualification-grid" aria-label="Ausbildungsbereiche">'+cards+'</section>'+
@@ -227,7 +236,7 @@ function learning() {
 function examStart() {
   const count=examQuestionCount(activeCourseId);
   return heading('Deine Ausbildung','Theorieprüfung','',accessLine())+
-  '<div class="exam-start-layout"><section class="mode-card focus"><span class="mode-icon">'+icon('file')+'</span><h2>Theorieprüfung ablegen</h2><p>Beantworte die Prüfungsfragen ohne Rückmeldung. Die Abgabe wird verbindlich gespeichert und an die Fahrschule übermittelt.</p><div class="mode-features"><span>'+icon('check')+'Antworten vor der Abgabe ändern</span><span>'+icon('check')+'Auswertung nach dem Abschluss</span><span>'+icon('check')+count+' serverseitig ausgewählte Fragen · ohne Zeitlimit</span></div><button class="primary gold" data-action="start-exam" data-course="'+esc(activeCourseId)+'">Theorieprüfung starten '+icon('arrow')+'</button><p class="form-caption">Viel Erfolg bei deiner Theorieprüfung!</p></section></div><p class="exam-disclaimer">Theorieprüfungen werden serverseitig ausgewertet und an die Fahrschule übermittelt. Die fachliche Bewertung erfolgt durch die Fahrschule; praktische Prüfungen und Unterweisungen bleiben gesondert erforderlich.</p>';
+  '<div class="exam-start-layout"><section class="mode-card focus"><span class="mode-icon">'+icon('file')+'</span><h2>Theorieprüfung ablegen</h2><p>Beantworte die Prüfungsfragen ohne Rückmeldung. Die Abgabe wird verbindlich gespeichert und an die Fahrschule übermittelt.</p><div class="mode-features"><span>'+icon('check')+'Antworten vor der Abgabe ändern</span><span>'+icon('check')+'Auswertung nach dem Abschluss</span><span>'+icon('check')+count+' serverseitig ausgewählte Fragen · ohne Zeitlimit</span></div><button class="primary gold" data-action="start-exam" data-course="'+esc(activeCourseId)+'">Theorieprüfung starten '+icon('arrow')+'</button><p class="form-caption">Viel Erfolg bei deiner Theorieprüfung!</p></section></div><p class="exam-disclaimer">Theorieprüfungen werden automatisch ausgewertet. Ab 60 % richtigen Antworten ist die Theorieprüfung bestanden. Die Ergebnisse werden an die Fahrschule übermittelt. Praktische Prüfungen und Unterweisungen bleiben gesondert erforderlich.</p>';
 }
 const ROUND_QUESTION_LIMIT=20;
 const examQuestionCount=course=>course==='gabelstapler'?30:20;
@@ -409,8 +418,12 @@ function reviewCards(result) {
 const examReviewLabel=r=>({passed:'Bestanden',failed:'Nicht bestanden',pending:'Bewertung durch Fahrschule offen'})[r.review]||'Bewertung offen';
 function officialExamView(r){
   const percent=Math.round(r.score/r.total*100);
+  const evaluated=r.review==='passed'||r.review==='failed';
+  const evaluationCopy=evaluated
+    ?'Angezeigt wird die auf dem Server gespeicherte Bewertung. Neue Theorieprüfungen werden automatisch ausgewertet und sind ab 60 % richtigen Antworten bestanden.'
+    :'Die Punktzahl wurde auf dem Server berechnet. Für diese Prüfung liegt noch keine abschließende Bewertung vor.';
   return heading(esc(courseLabel(r.course))+' · Theorieprüfung','Prüfung abgegeben','Dein Ergebnis wurde auf dem Server gespeichert und ist für die Fahrschule sichtbar.')+
-    '<div class="compact-result"><section class="compact-result-summary"><div class="compact-result-head"><div><span class="overline">Theorieprüfung</span><h2>'+esc(examReviewLabel(r))+'</h2><p>Die Punktzahl wurde serverseitig berechnet. Die endgültige Bewertung erfolgt durch die Fahrschule.</p></div><div class="compact-result-percent">'+percent+'<span>%</span></div></div><div class="compact-result-meter"><span style="width:'+percent+'%"></span></div><div class="compact-result-stats"><div><strong>'+r.score+'</strong><small>Richtig</small></div><div><strong>'+(r.total-r.score)+'</strong><small>Falsch / offen</small></div><div><strong>'+r.total+'</strong><small>Fragen gesamt</small></div></div><p class="form-caption">Abgegeben: '+esc(new Date(r.submitted_at).toLocaleString(languageConfig().locale))+' · Referenz '+esc(r.id.slice(0,8).toUpperCase())+'</p><a class="primary" href="#lernen">Zurück zum Lernbereich</a></section></div>';
+    '<div class="compact-result"><section class="compact-result-summary"><div class="compact-result-head"><div><span class="overline">Theorieprüfung</span><h2>'+esc(examReviewLabel(r))+'</h2><p>'+esc(evaluationCopy)+'</p></div><div class="compact-result-percent">'+percent+'<span>%</span></div></div><div class="compact-result-meter"><span style="width:'+percent+'%"></span></div><div class="compact-result-stats"><div><strong>'+r.score+'</strong><small>Richtig</small></div><div><strong>'+(r.total-r.score)+'</strong><small>Falsch / offen</small></div><div><strong>'+r.total+'</strong><small>Fragen gesamt</small></div></div><p class="form-caption">Abgegeben: '+esc(new Date(r.submitted_at).toLocaleString(languageConfig().locale))+' · Referenz '+esc(r.id.slice(0,8).toUpperCase())+'</p><a class="primary" href="#lernen">Zurück zum Lernbereich</a></section></div>';
 }
 function resultView() {
   if(!latestResult)return results();
@@ -423,15 +436,15 @@ function resultView() {
   '<div class="compact-result-meter" role="progressbar" aria-label="Richtig beantwortet" aria-valuemin="0" aria-valuemax="'+total+'" aria-valuenow="'+score+'"><span style="width:'+percent+'%"></span></div>'+
   '<div class="compact-result-stats"><div><strong>'+score+'</strong><small>Richtig</small></div><div><strong>'+missed+'</strong><small>Fehler / Offen</small></div><div><strong>'+total+'</strong><small>Fragen gesamt</small></div></div>'+
   '<div class="compact-result-buttons">'+(missed?'<button class="primary" data-action="mistake-training" data-id="'+esc(r.id)+'">Fehlertraining starten '+icon('arrow')+'</button>':'<button class="primary" data-action="start-learn" data-course="'+esc(r.course||'gabelstapler')+'">Neue Lernrunde '+icon('arrow')+'</button>')+
-  '<a class="secondary" href="#ergebnisse">Zur Lernhistorie</a></div><p class="form-caption">Übungsergebnis · kein offizieller Prüfungsnachweis.</p></section>'+
+  '<a class="secondary" href="#ergebnisse">Zur Lernhistorie</a></div><p class="form-caption">Übungsergebnis · kein offizieller Prüfungsnachweis.</p></section>'+(r.mode==='learn'?examReadinessNotice(r.course||'gabelstapler'):'')+
   '<section class="compact-result-review" aria-label="Fehlerübersicht"><div class="compact-result-review-heading"><div><span class="overline">Deine Nachbereitung</span><h2>Fehler ansehen <span>('+missed+')</span></h2></div><small>Zum Öffnen antippen</small></div>'+reviewCards(r)+'</section></div>';
 }
 function learningOverview(list){
   const correct=correctlyAnsweredQuestions(),rounds=list.length;
   const metrics=[['Richtig beantwortete Fragen',correct.size+' / '+QUESTIONS.length],['Lernrunden',rounds]];
   const categories=COURSES.map(course=>{
-    const {done,total}=courseProgress(course.id,correct),pct=Math.round(done/Math.max(1,total)*100);
-    return '<article class="course-progress-row"><div class="course-progress-top"><strong>'+esc(courseLabel(course.id))+'</strong><span>'+done+' von '+total+' richtig</span></div><div class="course-learning-progress-track" role="progressbar" aria-label="'+esc(courseLabel(course.id))+' richtig beantwortete Fragen" aria-valuemin="0" aria-valuemax="'+total+'" aria-valuenow="'+done+'"><span style="width:'+pct+'%"></span></div></article>';
+    const progress=courseProgress(course.id,correct),{done,total}=progress,pct=Math.round(done/Math.max(1,total)*100);
+    return '<article class="course-progress-row"><div class="course-progress-top"><strong>'+esc(courseLabel(course.id))+'</strong><span>'+done+' von '+total+' richtig</span></div><div class="course-learning-progress-track" role="progressbar" aria-label="'+esc(courseLabel(course.id))+' richtig beantwortete Fragen" aria-valuemin="0" aria-valuemax="'+total+'" aria-valuenow="'+done+'"><span style="width:'+pct+'%"></span></div>'+examReadinessNotice(course.id,progress)+'</article>';
   }).join('');
   return '<section class="learning-overview" aria-label="Mein Lernstand">'+metrics.map(([label,value])=>'<div><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong></div>').join('')+'</section>'+
   '<section class="course-progress-overview" aria-label="Lernfortschritt nach Ausbildungsbereich"><div class="course-progress-intro"><h2>Dein Fortschritt nach Fachbereich</h2></div>'+categories+'</section>';
@@ -466,7 +479,7 @@ function languagePicker() {
 }
 function access() { const s=student();modal('Dein Lernzugang',`<div class="notice ${active(s)?'':'warning'}">${icon(active(s)?'check':'lock')}<span>${active(s)?'Dein Zugang ist aktiv.':'Dein Zugang ist gesperrt.'}</span></div><p>${active(s)?'Du kannst alle freigeschalteten Themen und Übungsrunden nutzen.':'Melde dich bei deiner Fahrschule, wenn du weiterlernen möchtest.'}</p><button class="primary" data-action="close">Verstanden ${icon('check')}</button>`); }
 function topicInfo(id) { const t=topic(id);if(!t)return;modal(t.name,`<p>${t.description}</p><p>In dieser Lernrunde beantwortest du ${QUESTIONS.filter(q=>q.topic===id).length} Übungsfragen. Nach jeder Frage erhältst du eine fachliche Erläuterung.</p><button class="primary" data-action="start-learn" data-topic="${id}">Mit diesem Thema starten ${icon('arrow')}</button><p class="form-caption">Diese Übungsfragen helfen beim Lernen. Die verbindlichen Prüfungsinhalte vermittelt deine Fahrschule.</p>`); }
-function about(){modal('Über Abbate Lernraum',`<p>Deine Anmeldung, deine Zugangsfreigabe und deine Schulungsnachweise werden sicher über das Konto der Fahrschule verwaltet. Nur berechtigte Mitarbeiter können Schulungen und Prüfungsergebnisse bestätigen.</p><p>Das Theorietraining hilft beim Üben und Verstehen. Lernrunden bleiben Übungen. Abgegebene Theorieprüfungen werden der Fahrschule zur Bewertung übermittelt. Sie ersetzen keine praktische Prüfung oder Unterweisung.</p><p>Für Anmeldung, Freischaltungen und die Synchronisierung deines Lernstands benötigst du eine Internetverbindung.</p><div class="profile-footer"><a class="text-link" href="./datenschutz.html">Datenschutz</a><a class="text-link" href="./konto.html#einstellungen">Konto verwalten</a></div>`);}
+function about(){modal('Über Abbate Lernraum',`<p>Deine Anmeldung, deine Zugangsfreigabe und deine Schulungsnachweise werden sicher über das Konto der Fahrschule verwaltet. Nur berechtigte Mitarbeiter können Schulungen und Prüfungsergebnisse bestätigen.</p><p>Das Theorietraining hilft beim Üben und Verstehen. Lernrunden bleiben Übungen. Neue Theorieprüfungen werden automatisch ausgewertet: Ab 60 % richtigen Antworten sind sie bestanden. Die Ergebnisse werden der Fahrschule übermittelt. Sie ersetzen keine praktische Prüfung oder Unterweisung.</p><p>Für Anmeldung, Freischaltungen und die Synchronisierung deines Lernstands benötigst du eine Internetverbindung.</p><div class="profile-footer"><a class="text-link" href="./datenschutz.html">Datenschutz</a><a class="text-link" href="./konto.html#einstellungen">Konto verwalten</a></div>`);}
 // The same compact search works for every language in the shared registry.
 document.addEventListener('input',event=>{
   if(event.target.id!=='language-search')return;
@@ -612,3 +625,4 @@ function install(){
 B.client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'&&!B.idleExpired)location.replace('./konto.html');});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkAccess();if(savedRevision<saveRevision)save();}});
 setInterval(()=>{if(!document.hidden)checkAccess();},30000);
+

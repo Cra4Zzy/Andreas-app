@@ -1,0 +1,33 @@
+/* Course-specific learning milestone. Exam eligibility stays server-controlled. */
+.exam-readiness {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:15px;
+  min-width:0;
+  padding:18px;
+  border:1px solid #b7d1bf;
+  border-radius:15px;
+  background:#edf7f0;
+  color:#154839;
+}
+.exam-readiness-copy { flex:1 1 270px; min-width:0; }
+.exam-readiness-title { display:flex; flex-wrap:wrap; align-items:center; gap:9px; }
+.exam-readiness-title>svg { width:21px; height:21px; flex:none; color:#28714d; }
+.exam-readiness-title strong { font-size:17px; line-height:1.35; font-weight:700; color:#154839; }
+.exam-readiness-percent { margin-left:auto; padding:4px 8px; border-radius:7px; background:#d8ebde; color:#154839; font-size:12px; line-height:1.35; font-weight:700; white-space:nowrap; }
+.exam-readiness .exam-readiness-copy .exam-readiness-detail { max-width:none; margin:9px 0 0; color:#3e6051; font-size:14px; line-height:1.5; }
+.exam-readiness .exam-readiness-start { display:inline-flex; justify-content:center; align-items:center; gap:10px; min-height:46px; max-width:100%; padding:12px 17px; border:0; border-radius:10px; background:#f5c34c; color:#252a32; font-size:14px; line-height:1.4; font-weight:700; text-align:center; white-space:normal; overflow-wrap:anywhere; }
+.exam-readiness .exam-readiness-start:hover:not(:disabled) { background:#ffda76; color:#252a32; }
+.exam-readiness .exam-readiness-start:focus-visible { outline:3px solid #154839; outline-offset:3px; }
+.exam-readiness-start>svg { width:18px; height:18px; flex:none; }
+.qualification-card .exam-readiness,.course-progress-row .exam-readiness { display:grid; grid-template-columns:minmax(0,1fr); }
+.qualification-card .exam-readiness { margin:0 0 18px; }
+.course-progress-row .exam-readiness { margin-top:13px; }
+.qualification-card .exam-readiness-start,.course-progress-row .exam-readiness-start { width:100%; }
+@media(max-width:650px) {
+  .exam-readiness { gap:13px; padding:15px; border-radius:12px; }
+  .exam-readiness-title strong { font-size:16px; }
+  .exam-readiness .exam-readiness-start { width:100%; }
+}

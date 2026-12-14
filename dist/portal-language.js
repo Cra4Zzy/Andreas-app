@@ -28,6 +28,35 @@
   words["Noch kein Konto?"]={"en":"Don't have an account yet?","ru":"Ещё нет учётной записи?","uk":"Ще не маєте облікового запису?","cs":"Ještě nemáte účet?","pl":"Nie masz jeszcze konta?","fr":"Pas encore de compte ?","es":"¿Aún no tienes cuenta?","it":"Non hai ancora un account?","nl":"Nog geen account?","pt":"Ainda não tens conta?","ro":"Nu ai încă un cont?","sk":"Ešte nemáte účet?","sv":"Har du inget konto ännu?","da":"Har du ikke en konto endnu?","fi":"Eikö sinulla vielä ole tiliä?","hu":"Még nincs fiókod?","hr":"Još nemaš račun?","sl":"Še nimaš računa?","bg":"Все още нямаш профил?","el":"Δεν έχεις ακόμη λογαριασμό;","lt":"Dar neturi paskyros?","lv":"Vēl nav konta?","et":"Sul pole veel kontot?","ga":"Gan cuntas fós?","mt":"Għad m’għandekx kont?"};
   words["Bereits registriert?"]={"en":"Already registered?","ru":"Уже зарегистрированы?","uk":"Уже зареєстровані?","cs":"Již jste registrováni?","pl":"Masz już konto?","fr":"Déjà inscrit ?","es":"¿Ya te has registrado?","it":"Hai già un account?","nl":"Al geregistreerd?","pt":"Já te registaste?","ro":"Te-ai înregistrat deja?","sk":"Už ste zaregistrovaní?","sv":"Redan registrerad?","da":"Allerede registreret?","fi":"Oletko jo rekisteröitynyt?","hu":"Már regisztráltál?","hr":"Već imaš račun?","sl":"Že imaš račun?","bg":"Вече имаш регистрация?","el":"Έχεις ήδη εγγραφεί;","lt":"Jau užsiregistravai?","lv":"Jau reģistrējies?","et":"Oled juba registreerunud?","ga":"Cláraithe cheana?","mt":"Diġà rreġistrajt?"};
 
+  // Automatic theory-exam results do not confirm practical competence or certificates.
+  words["Neue Theorieprüfungen werden automatisch ausgewertet und ab 60 % richtigen Antworten als bestanden gewertet. Eine praktische Befähigung oder ein Zertifikat wird nicht automatisch bestätigt."]={
+    "en": "New theory exams are assessed automatically and marked as passed with at least 60% correct answers. This does not automatically confirm practical competence or certification.",
+    "ru": "Новые теоретические экзамены оцениваются автоматически и считаются сданными при наличии не менее 60 % правильных ответов. Практическая квалификация и сертификат при этом не подтверждаются автоматически.",
+    "uk": "Нові теоретичні іспити оцінюються автоматично та вважаються складеними за наявності щонайменше 60 % правильних відповідей. Практична кваліфікація та сертифікат при цьому не підтверджуються автоматично.",
+    "cs": "Nové teoretické zkoušky se vyhodnocují automaticky a při alespoň 60 % správných odpovědí jsou považovány za úspěšně složené. Praktická způsobilost ani certifikát se automaticky nepotvrzují.",
+    "pl": "Nowe egzaminy teoretyczne są oceniane automatycznie i uznawane za zaliczone przy co najmniej 60 % poprawnych odpowiedzi. Kompetencje praktyczne ani certyfikat nie są potwierdzane automatycznie.",
+    "fr": "Les nouveaux examens théoriques sont corrigés automatiquement et considérés comme réussis à partir de 60 % de bonnes réponses. L’aptitude pratique et les certificats ne sont pas automatiquement validés.",
+    "es": "Los nuevos exámenes teóricos se corrigen automáticamente y se consideran aprobados con al menos un 60 % de respuestas correctas. No se confirma automáticamente la competencia práctica ni ningún certificado.",
+    "it": "I nuovi esami teorici vengono valutati automaticamente e considerati superati con almeno il 60 % di risposte corrette. Non vengono confermati automaticamente né l’idoneità pratica né un certificato.",
+    "nl": "Nieuwe theorie-examens worden automatisch beoordeeld en als behaald aangemerkt bij minstens 60 % juiste antwoorden. Praktische bekwaamheid of een certificaat wordt niet automatisch bevestigd.",
+    "pt": "Os novos exames teóricos são avaliados automaticamente e considerados aprovados com pelo menos 60 % de respostas corretas. A aptidão prática e os certificados não são confirmados automaticamente.",
+    "ro": "Noile examene teoretice sunt evaluate automat și considerate promovate cu cel puțin 60 % răspunsuri corecte. Competența practică sau un certificat nu sunt confirmate automat.",
+    "sk": "Nové teoretické skúšky sa vyhodnocujú automaticky a pri najmenej 60 % správnych odpovedí sa považujú za úspešne zložené. Praktická spôsobilosť ani certifikát sa automaticky nepotvrdzujú.",
+    "sv": "Nya teoriprov rättas automatiskt och registreras som godkända med minst 60 % rätta svar. Praktisk kompetens eller ett certifikat bekräftas inte automatiskt.",
+    "da": "Nye teoriprøver bedømmes automatisk og registreres som bestået med mindst 60 % rigtige svar. Praktisk kompetence eller et certifikat bekræftes ikke automatisk.",
+    "fi": "Uudet teoriakokeet arvioidaan automaattisesti ja merkitään hyväksytyiksi, kun vähintään 60 % vastauksista on oikein. Käytännön pätevyyttä tai todistusta ei vahvisteta automaattisesti.",
+    "hu": "Az új elméleti vizsgák értékelése automatikusan történik, és legalább 60% helyes válasz esetén sikeresnek minősülnek. A gyakorlati alkalmasságot vagy a tanúsítványt nem igazolják automatikusan.",
+    "hr": "Novi teorijski ispiti ocjenjuju se automatski i smatraju se položenima s najmanje 60 % točnih odgovora. Praktična osposobljenost ili certifikat ne potvrđuju se automatski.",
+    "sl": "Novi teoretični izpiti se ocenjujejo samodejno in štejejo za opravljene z najmanj 60 % pravilnih odgovorov. Praktična usposobljenost in certifikat se ne potrjujeta samodejno.",
+    "bg": "Новите теоретични изпити се оценяват автоматично и се считат за издържани при поне 60 % верни отговори. Практическа компетентност или сертификат не се потвърждават автоматично.",
+    "el": "Οι νέες θεωρητικές εξετάσεις αξιολογούνται αυτόματα και θεωρούνται επιτυχείς με τουλάχιστον 60 % σωστές απαντήσεις. Η πρακτική επάρκεια ή ένα πιστοποιητικό δεν επιβεβαιώνονται αυτόματα.",
+    "lt": "Nauji teorijos egzaminai vertinami automatiškai ir laikomi išlaikytais, kai teisingai atsakyta bent į 60 % klausimų. Praktinė kompetencija ar pažymėjimas automatiškai nepatvirtinami.",
+    "lv": "Jaunie teorijas eksāmeni tiek vērtēti automātiski un atzīti par nokārtotiem, ja vismaz 60 % atbilžu ir pareizas. Praktiskā kompetence vai sertifikāts netiek automātiski apstiprināti.",
+    "et": "Uusi teooriaeksameid hinnatakse automaatselt ja need loetakse edukalt sooritatuks, kui vähemalt 60 % vastustest on õiged. Praktilist pädevust ega tunnistust ei kinnitata automaatselt.",
+    "ga": "Déantar scrúduithe teoirice nua a mheas go huathoibríoch agus meastar iad a bheith pasáilte má tá 60 % ar a laghad de na freagraí ceart. Ní dheimhnítear inniúlacht phraiticiúil ná teastas go huathoibríoch.",
+    "mt": "L-eżamijiet tat-teorija l-ġodda jiġu evalwati awtomatikament u tgħaddi minnhom jekk mill-inqas 60 % tat-tweġibiet ikunu korretti. Il-kompetenza prattika jew ċertifikat ma jiġux ikkonfermati awtomatikament."
+  };
+
   // Account copy is separate from the learning catalogue. Keep exact text-node
   // fragments here, including the fragments around links and emphasis.
   const english={
