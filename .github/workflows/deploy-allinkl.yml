@@ -209,6 +209,15 @@ jobs:
               -H 'Cache-Control: no-cache' "$base/$file?sha=$GITHUB_SHA" -o "live-$file"
             cmp -s "website/dist/$file" "live-$file" || { echo "::error::Live $file does not match the release"; exit 1; }
           done
+          # Verify the actual design assets using the same URLs as the browser.
+          for asset in 'abbate-facelift.css?v=2' 'abbate-public-facelift.css?v=1'; do
+            file="${asset%%\?*}"
+            mime=$(curl -fsSL --retry 3 --max-time 20 -H 'Cache-Control: no-cache' -w '%{content_type}' "$base/$asset" -o "live-$file")
+            case "$mime" in text/css*) ;; *) echo "::error::Unexpected CSS content type: $mime"; exit 1 ;; esac
+            cmp -s "website/dist/$file" "live-$file" || { echo "::error::Live design asset $file differs"; exit 1; }
+          done
+          curl -fsSL --retry 3 --max-time 20 -H 'Cache-Control: no-cache' "$base/assets/fonts/inter-variable.woff2" -o live-inter.woff2
+          cmp -s website/dist/assets/fonts/inter-variable.woff2 live-inter.woff2 || { echo "::error::Live Inter font differs"; exit 1; }
           for course in gabelstapler hebebuehnen krane lasten bagger ladungssicherung abseilen; do
             file="assets/courses/$course.webp"
             curl -fsSL --retry 3 --max-time 20 -H 'Cache-Control: no-cache' "$base/$file?sha=$GITHUB_SHA" -o "live-course-$course.webp"

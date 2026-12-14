@@ -20,3 +20,9 @@ test('both facades and the existing locally hosted font are available to the sta
  assert.ok(read('dist/abbate-facelift.css').includes('.language-option.active,.portal-language-option.active'));
  assert.ok(read('dist/abbate-public-facelift.css').includes('.hero-panel,.hero-visual{background:var(--green)'));
 });
+
+test('all app pages include a synchronized screen-only fallback independent of CSS network loading',()=>{
+ const css=read('dist/abbate-facelift.css');
+ const expected='<style id="abbate-facelift-fallback" media="screen">\n'+css+'\n</style>';
+ for(const page of ["dist/index.html","dist/konto.html","dist/nachweise.html","dist/verwaltung.html","dist/theorie-katalog.html","dist/pruefung.html"])assert.ok(read(page).includes(expected),page);
+});

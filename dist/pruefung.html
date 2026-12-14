@@ -1,1 +1,218 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=./konto.html"><title>Abbate · Persönlicher Zugang</title><link rel="stylesheet" href="./portal.css?v=9"><link rel="stylesheet" href="./abbate-facelift.css?v=2" media="screen"></head><body class="portal-body"><main class="portal-main"><section class="portal-empty"><h1>Zum persönlichen Zugang</h1><p>Bitte melde dich in deinem Teilnehmerkonto an.</p><a class="primary" href="./konto.html">Zur Anmeldung</a></section></main></body></html>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=./konto.html"><title>Abbate · Persönlicher Zugang</title><link rel="stylesheet" href="./portal.css?v=9"><link rel="stylesheet" href="./abbate-facelift.css?v=2" media="screen"><style id="abbate-facelift-fallback" media="screen">
+/* Abbate visual facelift — approved preview, 2026-12-14.
+ * Screen-only layer. Existing DOM, responsive geometry, event handlers,
+ * access control, exam feedback, certificate/PDF rendering and status colors
+ * are deliberately retained. Original stylesheets remain the rollback base. */
+@font-face {
+  font-family: "Inter";
+  src: url("./assets/fonts/inter-variable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  --paper:#f6f7f8; --ink:#202329; --muted:#646b75;
+  --line:#dce0e5; --soft:#eceef1; --surface:#fff;
+  --gold:#f5c34c; --navy:#252a32;
+  --shadow:0 12px 30px #2023290d;
+  --heading:Inter,"Segoe UI",Barlow,Arial,sans-serif;
+  --body:Inter,"Segoe UI",SourceSans,Arial,sans-serif;
+}
+body,.portal-body{background:var(--paper);color:var(--ink);font-family:var(--body)}
+h1,h2,h3,h4{font-family:var(--heading);font-weight:650}
+p{color:var(--muted)}
+button,input,select,textarea{font-family:inherit}
+.site-header,.portal-header{background:#fff;border-bottom-color:var(--line)}
+.brand strong,.portal-brand>span{color:var(--ink);font-family:var(--heading);font-weight:750}
+.brand-dot{color:#c89322}
+.brand small,.portal-brand small{color:#646b75;font-weight:400}
+.brand>img{box-shadow:0 3px 12px #20232909}
+.desktop-nav,.portal-primary-nav{background:var(--soft)}
+.desktop-nav a,.portal-primary-nav a{color:#555d67;font-weight:550!important}
+.desktop-nav a.active,.portal-primary-nav a.is-current,.portal-primary-nav a[aria-current="page"],.portal-primary-nav a.active{background:#fff;color:var(--ink);font-weight:650!important;box-shadow:0 1px 3px #2023290b}
+.desktop-nav a:hover,.portal-primary-nav a:hover{color:var(--ink)}
+.portal-primary-nav a:hover{background:#e2e5e9}
+.desktop-nav .nav-progress{background:#e2e5e9;color:#414854}
+.desktop-nav .nav-progress.active{background:var(--navy);color:#fff}
+.language-button,.portal-language-trigger{color:var(--ink);border-color:var(--line)!important;background:#fff!important}
+.language-button strong,.portal-language-trigger strong{font-family:var(--body);font-weight:600;letter-spacing:0}
+#language-button>span[aria-hidden="true"],.portal-language-globe{display:none}
+#language-button::after,.portal-language-chevron{content:"";display:inline-block;width:6px;height:6px;border-right:1.5px solid #626973;border-bottom:1.5px solid #626973;transform:rotate(45deg);margin:0 2px 3px 4px;flex-shrink:0;font-size:0;line-height:0}
+.profile-button{border-color:var(--line)}
+.profile-button>span:first-child{background:var(--navy);color:var(--gold);font-family:var(--body);font-weight:650;box-shadow:none}
+.overline,.portal-eyebrow,.portal-modal-eyebrow{color:#646b75;font-weight:650;letter-spacing:.085em}
+.page-heading p,.progress-note p,.route-step small,.course-home-row small,.mode-card:not(.focus) p,.qualification-card:not(.qualification-available) p,.learning-tip p,.course-progress-intro p,.course-progress-top span{color:var(--muted)}
+.primary{background:var(--navy);color:white;font-weight:650;box-shadow:0 4px 12px #20232912}
+.primary:hover:not(:disabled){background:#373d46;box-shadow:0 6px 16px #20232918}
+.primary.gold,.hero-actions .primary{background:var(--gold);color:var(--navy)}
+.primary.gold:hover:not(:disabled),.hero-actions .primary:hover:not(:disabled){background:#ffda76;color:var(--navy)}
+.primary.gold svg,.hero-actions .primary svg{color:var(--navy)}
+.secondary{background:#fff;border-color:#cfd4db;color:var(--ink);font-weight:550}
+.secondary:hover:not(:disabled){background:#eceef1}
+.text-link{color:#414854;font-weight:600}
+.home-hero{background:var(--navy);box-shadow:0 18px 45px #2023290d}
+.home-hero:before{border-color:#ffffff05}
+.course-label{color:#d9dde2;font-weight:600}
+.hero-text h2{font-weight:650;line-height:1.06;letter-spacing:-.057em}
+.hero-text>p{color:#d0d5dc}
+.hero-actions .text-link{color:#f5e1ad}
+.hero-proof{color:#c0c6ce}
+.hero-certification{color:#f5dda1;font-weight:550}
+.hero-photo:before{background:linear-gradient(90deg,#252a32 0%,#252a32db 12%,#252a3245 35%,transparent 63%),linear-gradient(0deg,#252a3230,transparent 36%)}
+.route-step{border-color:var(--line);box-shadow:none}
+.route-step strong{font-weight:650}
+.route-number{color:#747b85;font-weight:550}
+.route-step:first-child .route-number{color:#95701e}
+.route-step>svg,.topic-row>svg{color:#646b75}
+.course-home-row{border-color:var(--line)!important}
+.course-home-row:hover{background:#f6f7f8}
+.course-home-link,.course-home-row .course-thumbnail{background:var(--navy);color:var(--gold)}
+.progress-note,.learning-tip,.adaptive-learning-note{background:#e9ebee;border-color:var(--line);color:#414854}
+.note-label,.progress-note .text-link,.learning-tip .text-link{color:#414854}
+.adaptive-learning-note:before,.qualification-symbol,.mode-icon,.topic-symbol,.topic-symbol.blue{background:#e2e5e9;color:#4b5563}
+.progress-meter,.course-learning-progress-track{background:#dce0e5}
+.progress-meter>span,.course-learning-progress-track>span{background:#a47923}
+.learning-overview>div,.course-progress-overview,.qualification-card,.mode-card{border-color:var(--line)}
+.learning-overview small,.course-learning-progress>span{color:#646b75}
+.learning-overview strong,.course-progress-intro h2,.course-progress-top strong{color:var(--ink)}
+.qualification-card.qualification-available{background:linear-gradient(145deg,#252a32,#373d46)!important;border-color:#414854;color:white}
+.qualification-card.qualification-available h2,.qualification-card.qualification-available .qualification-visual-title h2{color:#fff}
+.qualification-card.qualification-available p,.qualification-card.qualification-available .course-learning-progress>span{color:#d0d5dc}
+.qualification-available .qualification-index{color:#c6ccd4}
+.qualification-available .qualification-symbol,.qualification-visual-title .qualification-symbol{background:#252a32d9;color:var(--gold)}
+.qualification-card.qualification-available .course-learning-progress-track{background:#ffffff24}
+.qualification-card.qualification-available .course-learning-progress-track>span{background:var(--gold)}
+.qualification-card.qualification-available .qualification-footer .text-link{color:#f5e1ad}
+.mode-card.focus{background:var(--navy);border-color:var(--navy);box-shadow:0 12px 35px #20232912}
+.mode-card.focus p,.mode-card.focus .mode-features>span{color:#d0d5dc}
+.mode-card.focus .primary{background:var(--gold);color:var(--navy)}
+.mode-card.focus .primary:hover:not(:disabled){background:#ffda76;color:var(--navy)}
+.mode-card.focus .primary svg{color:var(--navy)}
+.page-footer,.portal-legal-footer{border-color:var(--line);color:var(--muted)}
+.page-footer a,.page-footer button,.page-footer .footer-signature small,.page-footer .footer-signature a,.portal-legal-footer a{color:#535b65}
+.mobile-nav{border-color:var(--line);background:#fff}
+.mobile-nav a.active{color:var(--ink)}
+/* Account and personal training history. */
+.portal-body{--paper:#f6f7f8;--ink:#202329}
+.portal-login-heading h1,.portal-person-name{color:var(--ink)}
+.portal-login-heading>p,.portal-hint,.portal-section-title>span,.portal-record-top,.portal-record dt,.portal-person-name small,.portal-admin-heading p{color:var(--muted)}
+.portal-panel,.portal-record,.portal-reset-success{background:white;border-color:var(--line);box-shadow:0 12px 30px #20232904}
+.portal-body label{color:#414854;font-weight:600}
+.portal-body input,.portal-body select,.portal-body textarea{border-color:#cbd1d9;color:var(--ink)}
+.portal-body input:focus,.portal-body select:focus,.portal-body textarea:focus{border-color:#9a792b;box-shadow:0 0 0 3px #f5c34c30}
+.portal-body .primary{background:var(--navy);color:white;font-weight:650}
+.portal-body .primary:hover:not(:disabled){background:#373d46;box-shadow:0 6px 16px #20232918}
+.portal-body .secondary{background:white;border-color:#cfd4db;color:var(--ink);font-weight:550}
+.portal-body .secondary:hover:not(:disabled){background:#eceef1}
+.portal-text,.portal-body .portal-consent a,.portal-body .portal-hint a{color:#535b65}
+.portal-avatar{background:#e7e9ed;color:#444c58;font-weight:650}
+.portal-body:not([data-view=admin]) .portal-overview{background:var(--navy);color:white}
+.portal-overview small{color:#c6ccd4}
+.portal-overview strong{font-family:var(--heading);font-weight:650}
+.portal-overview strong>span{font-family:var(--body);font-weight:450;color:#d4d8df}
+.portal-reader-footer{border-color:var(--line)}
+.portal-reader-footer .portal-text{color:#535b65}
+.portal-body .participant-origin-option:has(input:checked){background:#fffbef;border-color:#9a792b;box-shadow:0 0 0 1px #9a792b}
+.portal-language-option{background:#fff;border-color:var(--line);font-weight:550}
+.portal-picker-toggle{color:var(--ink)}
+.portal-picker-toggle small,.portal-picker-email{color:var(--muted)}
+/* Staff workspace: retain exact master/detail, dialogs and disclosures. */
+body[data-view=admin]{
+  --ad-ink:#202329;--ad-mid:#646b75;--ad-green:#252a32;
+  --ad-gold:#f5c34c;--ad-bg:#f6f7f8;--ad-surface:#fff;--ad-line:#cfd4db;
+}
+body[data-view=admin] .portal-header{background:white;border-bottom-color:var(--line)}
+body[data-view=admin] .portal-brand>span{color:var(--ink)}
+body[data-view=admin] .portal-primary-nav{background:var(--soft)}
+body[data-view=admin] .portal-primary-nav a{color:#555d67}
+body[data-view=admin] .portal-primary-nav a[aria-current=page],body[data-view=admin] .portal-primary-nav a.active,body[data-view=admin] .portal-primary-nav a.is-current{background:white;color:var(--ink);box-shadow:0 1px 3px #2023290b}
+body[data-view=admin] .portal-primary-nav a:hover{background:#e2e5e9;color:var(--ink)}
+body[data-view=admin] .portal-eyebrow{color:var(--muted)}
+body[data-view=admin] .portal-stats>button{background:white;border-color:#cfd4db;border-top-color:#9299a4}
+body[data-view=admin] .portal-stats>button:nth-child(2){border-top-color:#429266}
+body[data-view=admin] .portal-stats>button:nth-child(3){border-top-color:#b67066}
+body[data-view=admin] .portal-stats>button[aria-pressed=true]{outline-color:#9a792b}
+body[data-view=admin] .portal-stats strong{font-weight:650}
+body[data-view=admin] .portal-sidebar{background:#e9ebee;border-color:#cfd4db}
+body[data-view=admin] .portal-person{background:white;border-color:#ccd1d9}
+body[data-view=admin] .portal-person.selected{background:#fffbef;border-color:#9a792b}
+body[data-view=admin] .portal-person:not(.selected):hover{background:#f6f7f8;border-color:#9299a4}
+body[data-view=admin] .abbate-person-company,.abbate-picker-company,.abbate-company-name,.abbate-origin-caption{color:#414854}
+body[data-view=admin] .portal-account-heading{background:var(--navy);border-color:var(--navy);color:white;box-shadow:none}
+body[data-view=admin] .portal-account-heading h2{color:white;font-weight:650}
+body[data-view=admin] .portal-account-heading p,body[data-view=admin] .portal-account-heading .portal-eyebrow,body[data-view=admin] .portal-account-heading .abbate-account-company{color:#cbd1d8}
+.admin-avatar{background:#414854;color:white;font-weight:650}
+body[data-view=admin] .portal-detail .admin-section>summary,body[data-view=admin] .portal-detail .admin-section-heading,body[data-view=admin] .portal-admin-disclosure{background:#eef0f3;color:var(--ink)}
+body[data-view=admin] .portal-detail .portal-entry>summary,body[data-view=admin] .portal-detail .portal-admin-history>summary{background:#eef0f3}
+body[data-view=admin] .portal-detail .admin-section>summary:hover,body[data-view=admin] .portal-detail .admin-section-heading:hover,body[data-view=admin] .portal-admin-disclosure:hover{background:#e2e5e9;box-shadow:inset 0 0 0 1px #aab1bb}
+body[data-view=admin] .admin-section-icon{background:#dce0e6;color:#4b5563}
+body[data-view=admin] .admin-section-icon.admin-gold{background:var(--gold);color:#433617}
+body[data-view=admin] .portal-detail .cert-section-toggle{background:#fff1ca;color:var(--ink)}
+body[data-view=admin] .portal-detail .cert-section-toggle:hover,body[data-view=admin] .portal-detail .cert-section-toggle[aria-expanded=true]{background:#ffe7ab}
+.admin-section>summary strong,.admin-section-heading strong,.portal-admin-disclosure strong{font-weight:600;letter-spacing:-.02em}
+body[data-view=admin] .admin-section[open]>summary,body[data-view=admin] .admin-section-heading[aria-expanded=true],body[data-view=admin] .portal-admin-disclosure[aria-expanded=true]{border-bottom-color:var(--line)}
+body[data-view=admin] .primary{background:var(--navy);color:white;font-weight:650}
+body[data-view=admin] .primary:not(:disabled):hover{background:#373d46}
+body[data-view=admin] .secondary{background:white;border-color:#cfd4db;color:var(--ink);font-weight:550}
+body[data-view=admin] .secondary:not(:disabled):hover{background:#eceef1}
+body[data-view=admin] .admin-toolbar .admin-cert-overview-trigger,body[data-view=admin] .admin-overview-switch button[aria-pressed=true],body[data-view=admin] .cert-export-button{background:var(--navy);border-color:var(--navy);color:white}
+body[data-view=admin] .admin-toolbar .admin-cert-overview-trigger:hover,body[data-view=admin] .cert-export-button:not(:disabled):hover{background:#373d46;border-color:#373d46}
+body[data-view=admin] .admin-tools>summary{background:white;border-color:#cfd4db;color:var(--ink);font-weight:550}
+body[data-view=admin] input,body[data-view=admin] select{border-color:#cbd1d9}
+body[data-view=admin] .portal-mobile-help,body[data-view=admin] .cert-review-summary{background:#f6f7f8;border-color:var(--line)}
+body[data-view=admin] .admin-overview-switch{background:#eceef1;border-color:#cfd4db}
+body[data-view=admin] .admin-cert-overview-body,body[data-view=admin] #payment-overview-dialog .admin-cert-overview-body{background:var(--paper)}
+body[data-view=admin] .admin-cert-overview-stats>div,body[data-view=admin] .admin-cert-overview-stats>div:first-child{background:white;border-color:var(--line)}
+body[data-view=admin] .admin-cert-row{border-color:#cfd4db;border-left-color:#9299a4}
+body[data-view=admin] .admin-cert-row-main p,body[data-view=admin] .cert-export-description h3{color:var(--ink)}
+body[data-view=admin] .cert-export-card{border-color:var(--line)}
+body[data-view=admin] .cert-export-icon{background:#e9ebee;border-color:var(--line);color:#414854}
+body[data-view=admin] .abbate-payment-stats>button:hover{background:#eceef1;border-color:#9299a4}
+body[data-view=admin] .annual-stage2-option:has(input:checked){background:#fffbef;border-color:#9a792b}
+body[data-view=admin] button:focus-visible,body[data-view=admin] summary:focus-visible,body[data-view=admin] .primary:focus-visible,body[data-view=admin] .secondary:focus-visible{outline-color:#9a792b}
+/* Keep original mobile layout; only adapt the existing photo overlay. */
+@media(max-width:850px){.hero-photo:before{background:linear-gradient(180deg,#252a32 0%,transparent 42%)}}
+
+/* Consistent account, language dialogs and auxiliary screens; no layout or logic changes. */
+#modal,.portal-dialog,.portal-language-dialog{background:#fff;border-color:var(--line);color:var(--ink);box-shadow:0 24px 70px #20232926}
+#modal::backdrop,.portal-dialog::backdrop,.portal-language-dialog::backdrop{background:#20232999}
+#modal .modal-head h2,.portal-dialog-header h2,.portal-registration-complete h1{font-family:var(--heading);font-weight:650;color:var(--ink)}
+#modal .modal-body>p,.portal-dialog-header p{color:var(--muted)}
+#modal .modal-body label{color:#535b65;font-weight:550}
+#modal .modal-body input,.language-search input,.portal-body .portal-language-dialog input[type=search]{background:white;border-color:#cfd4db;color:var(--ink);font-family:var(--body)}
+#modal .modal-body input:focus-visible,.portal-body .portal-language-dialog input[type=search]:focus-visible{outline:2px solid #9a792b;outline-offset:2px}
+#modal .modal-head button,.portal-dialog-close{background:#eceef1;color:#535b65}
+#modal .modal-head button:hover,.portal-dialog-close:hover{background:#e2e5e9;color:var(--ink)}
+.language-option,.portal-language-option{background:#fff;border-color:#dce0e5;color:var(--ink);font-weight:550;font-family:var(--body)}
+.language-option:hover,.portal-language-option:hover{background:#f6f7f8;border-color:#aab1bb}
+.language-option.active,.portal-language-option.active{background:#fff9e9;border-color:#a77c20;color:var(--ink);box-shadow:inset 0 0 0 1px #a77c20}
+.language-abbr,.portal-language-abbr{background:#eceef1;color:#535b65;font-family:var(--body);font-weight:600;letter-spacing:0}
+.language-option.active .language-abbr,.portal-language-option.active .portal-language-abbr{background:var(--gold);color:#252a32}
+.language-option small,.portal-language-check{color:#745718}
+.language-review-note,.language-status{background:#f0f2f4;border-color:var(--line);color:#535b65}
+.language-status-icon{background:#e2e5e9;color:#535b65;font-size:0}
+.language-status-icon::before{content:"Aa";font:600 14px/1 var(--body)}
+.portal-language-empty,.portal-language-disclaimer{color:var(--muted);border-color:var(--line)}
+.portal-search-label{color:#535b65}
+.modal-tabs{background:#eceef1}
+.modal-tabs button.active{background:#fff;color:var(--ink)}
+.portal-body input,.portal-body select,.portal-body textarea,.portal-step,.portal-brand small,.portal-stats strong,.portal-registration-complete__step-num,.portal-registration-complete__icon,.portal-reset-success-icon{font-family:var(--body)}
+.portal-login-grid>.portal-panel,.portal-login-grid>.portal-panel:nth-child(2){background:#fff;border-color:var(--line);box-shadow:0 9px 24px #20232908}
+.portal-login-grid .portal-consent{background:#f6f7f8;border-color:var(--line)}
+.portal-legal-footer a.portal-footer-install{background:var(--navy);color:white}
+.portal-legal-footer a.portal-footer-install:hover{background:#373d46}
+.theory-intro h2,.theory-question h2,.qualification-card h2,.compact-result-head h2,.compact-result-review h2,.compact-result-percent,.compact-result-stats strong,.result-error-index,.result-history-intro strong,.result-history-description h2,.result-history-percentage,.theory-heading h1,.theory-total strong{font-family:var(--heading)}
+.theory-option,.theory-option>span:first-child,.qualification-card p,.qualification-index,.qualification-badge,.course-home-number,.course-home-soon,.result-history-description h2 span{font-family:var(--body)}
+.theory-heading p:not(.portal-eyebrow),.theory-controls .theory-count,.theory-question-top,.theory-foot{color:var(--muted)}
+.theory-total{background:var(--navy);color:var(--gold)}
+.theory-notice{background:#eef0f3;border-color:var(--line)}
+.theory-notice p{color:#535b65}
+.theory-question{background:white;border-color:var(--line)}
+.theory-id,.theory-numeric{background:#eceef1;color:#414854}
+.theory-options li::marker{color:#535b65}
+.theory-foot{border-color:var(--line)}
+.download-banner-message strong,.download-banner-message span,.download-banner-link{font-family:var(--body)}
+.download-banner-link{background:var(--navy);color:#fff}
+.download-banner-link:hover{background:#373d46}
+
+</style></head><body class="portal-body"><main class="portal-main"><section class="portal-empty"><h1>Zum persönlichen Zugang</h1><p>Bitte melde dich in deinem Teilnehmerkonto an.</p><a class="primary" href="./konto.html">Zur Anmeldung</a></section></main></body></html>
