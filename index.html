@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#193942">
+  <meta name="theme-color" content="#105c46">
   <meta name="description" content="Abbate Lernraum: digitales Gabelstapler-Theorietraining, Schulungsnachweise und Downloads für verschiedene Geräte.">
   <!-- Social preview (WhatsApp, Facebook & other Open Graph consumers) -->
   <meta property="og:type" content="website">
@@ -23,7 +23,7 @@
   <meta name="twitter:description" content="Deine digitale Lernplattform für Schulungen, Lernfragen und Theorieprüfungen.">
   <meta name="twitter:image" content="https://app.gabelstaplerfahrschule-andreas.de/dist/icon-512.png?v=20261103">
   <meta name="robots" content="noindex,nofollow">
-  <title>Abbate Lernraum – Deine App für jedes Gerät</title>
+  <title>Abbate Lernraum – App herunterladen &amp; direkt starten</title>
   <link rel="icon" type="image/png" href="./dist/favicon.png">
   <link rel="apple-touch-icon" href="./dist/apple-touch-icon.png">
   <style>
@@ -32,308 +32,274 @@
     @font-face{font-family:SourceSans;src:url("./dist/assets/fonts/source-sans-400.woff") format("woff");font-weight:400;font-display:swap}
     @font-face{font-family:SourceSans;src:url("./dist/assets/fonts/source-sans-600.woff") format("woff");font-weight:600;font-display:swap}
     @font-face{font-family:SourceSans;src:url("./dist/assets/fonts/source-sans-700.woff") format("woff");font-weight:700;font-display:swap}
-    :root{--ink:#193942;--ink-dark:#112d35;--gold:#f2c744;--cream:#faf8f1;--muted:#68767a;--card:#fffefa;--radius:24px}
+    :root{--ink:#153c30;--muted:#49675a;--green:#105c46;--green-dark:#084735;--gold:#f5c34c;--paper:#f0f7f2;--line:#c5dace;--surface:#fff;--soft:#e1f1e6}
     *{box-sizing:border-box}
-    html{scroll-behavior:smooth}
-    body{margin:0;background:var(--cream);color:var(--ink);font:400 18px/1.5 SourceSans,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-    a{color:inherit}
-    a:focus-visible{outline:3px solid #cf9d14;outline-offset:4px}
-    .shell{max-width:1320px;margin-inline:auto;padding-inline:clamp(22px,4.6vw,64px)}
-    .top{background:var(--cream)}
-    .top .shell{height:96px;display:flex;justify-content:space-between;align-items:center;gap:24px}
-    .brand{display:inline-flex;align-items:center;gap:13px;text-decoration:none;min-width:0}
-    .brand img{width:44px;height:57px;object-fit:contain;background:var(--gold);border-radius:9px;padding:3px}
+    html{scroll-behavior:smooth;scroll-padding-top:20px}
+    body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.5 SourceSans,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+    a{color:inherit;text-decoration:none}
+    a:focus-visible,summary:focus-visible{outline:3px solid #a47712;outline-offset:4px}
+    a[aria-disabled=true]{cursor:not-allowed}
+    h1,h2,h3,p{margin:0}
+    h1,h2,h3{font-family:Barlow,system-ui,sans-serif;letter-spacing:-.035em;font-weight:800}
+    svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+    [hidden]{display:none!important}
+    .shell{width:min(100%,1220px);margin:0 auto;padding-inline:clamp(20px,4vw,48px)}
+    .top{background:var(--surface);border-bottom:1px solid var(--line)}
+    .top .shell{min-height:77px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+    .brand{display:flex;align-items:center;gap:11px;min-width:0}
+    .brand img{width:37px;height:49px;object-fit:contain;background:var(--gold);padding:3px;border-radius:8px;flex:none}
     .brand-wordmark{display:grid;gap:1px}
-    .brand strong{font:800 34px/.96 Barlow,sans-serif;letter-spacing:-.045em}
-    .brand small{color:#667774;font-size:13px;letter-spacing:.025em}
-    .top-actions{display:flex;align-items:center;gap:clamp(12px,2.3vw,28px)}
-    .top-actions a{text-decoration:none;font-weight:700;font-size:15px;white-space:nowrap}
-    .top-actions .nav-download{color:#4f6a6d}
-    .nav-enter{padding:13px 21px;border-radius:11px;background:var(--ink);color:white!important;transition:transform .2s,background .2s}
-    .nav-enter:hover{background:#265360;transform:translateY(-2px)}
-    .hero{overflow:hidden;background:var(--ink-dark);color:#fff}
-    .hero .shell{min-height:423px;display:grid;grid-template-columns:1.08fr .92fr;align-items:stretch;gap:45px}
-    .hero-copy{position:relative;z-index:1;padding:67px 0 63px}
-    .eyebrow{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:13px;letter-spacing:.11em;text-transform:uppercase}
-    .eyebrow .dot{width:8px;height:8px;border-radius:50%;background:var(--gold)}
-    h1,h2,h3,p{margin-top:0}
-    h1,h2,h3{font-family:Barlow,system-ui,sans-serif;letter-spacing:-.038em}
-    h1{font-size:clamp(53px,5.6vw,80px);line-height:1.01;margin:22px 0 19px;font-weight:800;max-width:720px}
-    h1 span{color:var(--gold)}
-    .hero-copy>p{color:#d4e0df;font-size:20px;line-height:1.55;max-width:540px}
-    .hero-buttons{display:flex;flex-wrap:wrap;gap:13px;margin-top:29px}
-    .btn{display:inline-flex;align-items:center;justify-content:center;gap:11px;text-decoration:none;font-weight:700;font-size:16px;border-radius:12px;min-height:52px;padding:14px 22px;transition:transform .2s,background .2s}
-    .btn:hover{transform:translateY(-2px)}
-    .btn-gold{background:var(--gold);color:#1f3438}
-    .btn-gold:hover{background:#ffe086}
-    .btn-outline{color:white;border:1px solid rgba(255,255,255,.32)}
-    .btn-outline:hover{background:rgba(255,255,255,.09)}
-    .hero-visual{position:relative;min-width:0;align-self:stretch;isolation:isolate}
-    .hero-visual:before{content:"";position:absolute;z-index:1;inset:0;pointer-events:none;background:linear-gradient(90deg,var(--ink-dark),transparent 14%),linear-gradient(0deg,var(--ink-dark),transparent 22%)}
-    .hero-visual img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center center;filter:none}
-    .floating-note{position:absolute;z-index:2;right:10px;bottom:42px;display:flex;align-items:center;gap:13px;background:#f9f7ef;color:var(--ink);border-radius:15px;padding:13px 19px;box-shadow:0 14px 30px #071a1f5c;max-width:270px}
-    .floating-note svg{flex:0 0 26px;color:#317458}
-    .floating-note strong{display:block;font-weight:700;font-size:15px}
-    .floating-note small{display:block;font-size:13px;color:#5d706e;margin-top:1px}
-    .downloads{padding-top:56px;padding-bottom:65px;scroll-margin-top:16px}
-    .downloads-heading{display:flex;justify-content:space-between;gap:30px;align-items:end;margin-bottom:25px}
-    .section-kicker{color:#6d7466;text-transform:uppercase;letter-spacing:.14em;font-size:13px;font-weight:700}
-    h2{font-size:clamp(35px,4vw,49px);line-height:1.07;margin:10px 0 0;font-weight:800}
-    .downloads-heading>p{color:var(--muted);font-size:16px;max-width:360px;margin:0 0 5px}
-    .platforms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
-    .platform{background:var(--card);border:1px solid #e7e5dd;border-radius:20px;padding:26px 22px 22px;display:flex;flex-direction:column;min-height:256px;box-shadow:0 6px 20px #18394107}
-    .platform-icon{height:54px;width:54px;display:grid;place-items:center;border-radius:15px;background:#e8eeeb;color:#1b4650;margin-bottom:19px}
-    .platform-icon svg{width:29px;height:29px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
-    .platform h3{font-size:27px;line-height:1.1;margin:0 0 6px}
-    .platform p{font-size:15px;color:#73807c;line-height:1.4;margin:0 0 25px}
-    .platform-spacer{flex:1}
-    .availability{font-size:13px;color:#95773d;display:inline-flex;align-items:center;gap:7px;font-weight:600;margin:0 0 13px}
-    .availability:before{content:"";height:7px;width:7px;background:#d8b35c;border-radius:50%}
-    .platform.ready{border-color:#c8d7cc}
-    .platform.ready .availability{color:#2b7153}
-    .platform.ready .availability:before{background:#3a9b6b}
-    .platform-action{display:flex;align-items:center;justify-content:space-between;gap:6px;text-decoration:none;padding:13px 14px;border-radius:10px;background:#ecece7;color:#747c79;font-size:15px;font-weight:700;min-height:48px}
-    .platform-action[aria-disabled="true"]{cursor:not-allowed}
-    .platform.ready .platform-action{color:#fff;background:var(--ink);cursor:pointer;transition:background .2s}
-    .platform.ready .platform-action:hover{background:#31616a}
-    .platform-action svg{width:17px;height:17px;stroke:currentColor;stroke-width:2;fill:none}
-    .mobile-pwa{border-color:#c8d7cc;background:linear-gradient(160deg,#fffef9,#f3f7ee)}
-    .mobile-pwa .platform-icon{background:#e0eade}
-    /* The short install guide is clearly signposted; expand only when needed. */
-    .platforms{grid-template-columns:repeat(2,minmax(0,1fr));gap:19px}
-    .mobile-pwa{padding:25px;min-height:0;box-shadow:0 14px 38px #1d4e4210}
-    .install-platform-top{display:flex;align-items:center;gap:15px;margin-bottom:16px}
-    .install-platform-top .platform-icon{margin:0;flex-shrink:0}
-    .install-platform-top h3{margin:3px 0 0}
-    .install-platform-top small{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#577668}
-    .install-promise{display:flex;align-items:center;gap:14px;background:#fffbea;border:1px solid #eadcaf;border-radius:13px;padding:14px 16px;margin-bottom:16px}
-    .install-promise img{width:53px;height:53px;border-radius:12px;flex-shrink:0;box-shadow:0 5px 14px #2e382321}
-    .install-promise p{font-size:15px;color:#525b47;line-height:1.4;margin:0}
-    .install-promise strong{display:block;font-size:18px;color:#1f3b39;line-height:1.2;margin-bottom:4px}
-    .install-accordion{border:1px solid #bed3ca;border-radius:12px;background:#f1f8f2;margin:0 0 15px;overflow:hidden}
-    .install-accordion summary{display:flex;align-items:center;gap:12px;padding:15px 14px;cursor:pointer;list-style:none;transition:background .2s ease}
+    .brand strong{font:800 28px/1 Barlow,sans-serif;letter-spacing:-.045em}
+    .brand small{font-size:12px;color:var(--muted)}
+    .top-actions{display:flex;align-items:center;gap:24px}
+    .top-actions a{font-size:15px;font-weight:700}
+    .top-actions .nav-download{color:var(--muted)}
+    .nav-download:hover{text-decoration:underline;text-underline-offset:4px}
+    .nav-enter{display:flex;align-items:center;gap:8px;color:var(--green);white-space:nowrap;min-height:44px}
+    .nav-enter svg{width:17px}
+    .hero{padding-top:27px}
+    .hero-panel{position:relative;display:grid;grid-template-columns:1.14fr .86fr;overflow:hidden;isolation:isolate;border-radius:20px;background:#104e3d;color:#fff;min-height:300px}
+    .hero-copy{position:relative;z-index:2;padding:clamp(28px,4.2vw,52px);align-self:center}
+    .eyebrow{display:flex;align-items:center;gap:9px;color:#ffdc83;font-size:12px;font-weight:700;letter-spacing:.11em;text-transform:uppercase}
+    .eyebrow:before{content:"";width:20px;height:2px;background:var(--gold)}
+    h1{font-size:clamp(39px,4.6vw,59px);line-height:1.03;margin:16px 0 15px;max-width:640px}
+    h1 span{color:#ffdc83}
+    .hero-copy>p{color:#e0eee6;font-size:18px;line-height:1.45;max-width:460px}
+    .hero-buttons{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:24px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:49px;border-radius:9px;padding:12px 17px;font-size:16px;font-weight:700;transition:background .16s}
+    .btn-gold{background:var(--gold);color:#153c30}
+    .btn-gold:hover{background:#ffda77}
+    .btn-outline{border:1px solid #b5d7c6;color:#fff}
+    .btn-outline:hover{background:#17694e}
+    .hero .btn:focus-visible{outline-color:#fff}
+    .hero-visual{position:relative;min-width:0;isolation:isolate;background:#104e3d}
+    .hero-visual img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center}
+    .hero-visual:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#104e3d,transparent 28%);pointer-events:none}
+    .hero-caption{position:absolute;z-index:1;right:22px;bottom:20px;padding:11px 15px;border-radius:9px;background:#fff;color:var(--ink);font-weight:700;font-size:14px;box-shadow:0 6px 24px #082c2633}
+    .downloads{padding-block:36px 40px}
+    .downloads-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;margin-bottom:20px}
+    .section-kicker{display:block;color:var(--green);font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:5px}
+    h2{font-size:clamp(29px,3vw,39px);line-height:1.12}
+    .downloads-heading>p{max-width:320px;color:var(--muted);font-size:15px;line-height:1.45}
+    .platforms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:15px}
+    .platform{display:flex;flex-direction:column;min-width:0;gap:0;padding:23px;background:var(--surface);border:1px solid var(--line);border-radius:15px;box-shadow:0 5px 16px #104e3d06}
+    .platform[data-recommended=true]{border:2px solid #238052;padding:22px}
+    .device-match{font-size:12px;font-weight:700;color:var(--green);margin-left:auto;max-width:95px;line-height:1.25;text-align:right}
+    .install-platform-top{display:flex;align-items:center;gap:13px;margin-bottom:13px}
+    .platform-icon{height:48px;width:48px;display:grid;place-items:center;flex:none;border-radius:11px;background:var(--soft);color:var(--green)}
+    .platform-icon svg{width:27px;height:27px}
+    .install-platform-top>div:nth-child(2){min-width:0}
+    .install-platform-top small{display:block;color:var(--muted);font-size:12px;font-weight:600}
+    .platform h3{font-size:26px;line-height:1.08;margin:3px 0 0}
+    .platform>p{color:var(--muted);font-size:16px;line-height:1.42;margin-bottom:16px}
+    .platform-action{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#e8eee9;color:#52675b;min-height:49px;border-radius:9px;padding:12px 15px;font-size:15px;font-weight:700;transition:background .16s}
+    .platform-action span{min-width:0}
+    .platform.ready .platform-action:not([aria-disabled=true]){background:var(--green);color:#fff}
+    .platform.ready .platform-action:not([aria-disabled=true]):hover{background:var(--green-dark)}
+    .platform-action strong{font-size:16px;line-height:1.25}
+    .platform-action small{display:block;color:#e0eee6;font-weight:400;font-size:12px;margin-top:2px}
+    .platform-action.secondary-action,.platform.ready .platform-action.secondary-action{margin-top:8px;background:#fff;color:var(--green);border:1px solid var(--line)}
+    .platform-action.secondary-action small{color:var(--muted)}
+    .platform.ready .platform-action.secondary-action:hover{background:var(--soft)}
+    .platform .android-apk-help{font-size:13px;margin:9px 0 0;color:var(--muted)}
+    .availability{display:flex;align-items:center;gap:7px;color:#52675b;font-size:13px;font-weight:600;margin:0 0 10px}
+    .availability:before{content:"";width:7px;height:7px;background:#788c80;border-radius:50%;flex:none}
+    .platform.ready .availability{color:var(--green)}
+    .platform.ready .availability:before{background:#238052}
+    .install-accordion{border-top:1px solid var(--line);margin-top:15px}
+    .install-accordion summary{display:flex;align-items:center;gap:9px;min-height:44px;padding:12px 0 1px;cursor:pointer;list-style:none;color:var(--green);font-size:15px;font-weight:700}
     .install-accordion summary::-webkit-details-marker{display:none}
-    .install-accordion summary:hover{background:#e7f1e8}
-    .install-accordion summary:focus-visible{outline:3px solid #ba9628;outline-offset:-3px}
-    .install-help-symbol{flex:0 0 37px;height:37px;display:grid;place-items:center;background:#235147;color:#fff;border-radius:10px;font:700 22px/1 Barlow,sans-serif}
-    .install-help-copy{min-width:0;flex:1;display:grid;gap:2px}
-    .install-help-copy strong{font:700 18px/1.2 Barlow,system-ui,sans-serif;color:#214a41;letter-spacing:-.015em}
-    .install-help-copy small{font-size:13px;line-height:1.3;color:#55716a}
-    .install-chevron{width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:#dcebe2;font-size:21px;color:#275f52;line-height:1;transition:transform .2s ease}
+    .install-accordion summary svg{width:19px;height:19px}
+    .install-chevron{margin-left:auto;transition:transform .18s}
     .install-accordion[open] .install-chevron{transform:rotate(180deg)}
-    .install-accordion[open] summary{border-bottom:1px solid #d1e0d7;background:#eaf4eb}
-    .install-guide-body{padding:15px 13px 1px}
-    .install-guide-body>.install-guide-label{margin:0 3px 12px;font:700 16px/1.3 Barlow,sans-serif;color:#28574d}
-    .pwa-steps{list-style:none;counter-reset:install-step;display:grid;gap:9px;margin:0 0 14px;padding:0}
-    .pwa-steps li{counter-increment:install-step;display:flex;align-items:flex-start;gap:12px;padding:13px 15px;border:1px solid #dfe8de;background:#fffefa;border-radius:11px;font-size:16px;line-height:1.42;color:#455955}
-    .pwa-steps li:before{content:counter(install-step,decimal-leading-zero);display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:9px;background:#e3ece6;color:#275b52;font:700 14px/1 Barlow,sans-serif}
-    .pwa-steps li strong{color:#173e3e;font-weight:700}
-    .install-action{background:#193b40!important;color:#fff!important;padding:13px 18px;min-height:59px;gap:15px;border-radius:12px}
-    .install-action:hover{background:#2c595b!important}
-    .install-action span{display:grid;gap:2px}
-    .install-action strong{font-size:18px;line-height:1.2}
-    .install-action small{color:#bddad4;font-size:13px;font-weight:400}
-    .install-action svg{flex-shrink:0}
-    .install-after{display:flex;gap:8px;align-items:flex-start;margin:13px 0 0!important;font-size:14px!important;color:#477562!important}
-    @media(max-width:740px){.platforms{grid-template-columns:1fr}.mobile-pwa{padding:23px}}
-    @media(max-width:390px){.install-promise{padding:12px}.install-promise img{width:46px;height:46px}.install-promise strong{font-size:17px}.pwa-steps li{font-size:15px;padding:12px 11px}.install-action strong{font-size:17px}}
-    .note{display:flex;align-items:start;gap:12px;margin-top:22px;padding:16px 18px;border-radius:14px;background:#f0e9d7;color:#635d4c;font-size:15px;line-height:1.5}
-    .note svg{width:22px;height:22px;flex:0 0 22px}
-    .footer{padding:26px 0 35px;border-top:1px solid #dfdfd7;font-size:14px;color:#718079}
-    .footer .shell{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
-    .footer a{font-weight:600;text-decoration:none}
-    .footer a:hover{text-decoration:underline}
-    .footer-signature{display:grid;gap:5px}
-    .footer-signature small{font-size:13px;line-height:1.5;color:#667972}
-    .footer-signature small a{color:#28625b;text-underline-offset:3px}
-    @media(max-width:1000px){
-      .hero .shell{gap:18px}
-      h1{font-size:clamp(52px,6vw,70px)}
-      .platforms{grid-template-columns:repeat(2,minmax(0,1fr))}
-      .platform{min-height:224px}
-    }
-    @media(max-width:680px){
-      .top .shell{height:80px}
-      .brand img{width:34px;height:46px}
-      .brand strong{font-size:28px}
+    .install-guide-body{padding-top:12px}
+    .install-guide-label{font-size:14px;font-weight:700;color:var(--ink);margin-bottom:10px}
+    .pwa-steps{list-style:none;counter-reset:install-step;display:grid;gap:9px;margin:0;padding:0}
+    .pwa-steps li{counter-increment:install-step;display:flex;gap:10px;align-items:flex-start;color:var(--muted);font-size:15px;line-height:1.45}
+    .pwa-steps li:before{content:counter(install-step);display:grid;place-items:center;flex:0 0 25px;height:25px;border-radius:7px;background:var(--soft);color:var(--green);font-size:14px;font-weight:700}
+    .pwa-steps li strong{color:var(--ink)}
+    .desktop-help{font-size:13px!important;margin:12px 0 0!important}
+    .desktop-help a{color:var(--green);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+    .browser-note{margin-top:17px;padding:16px 19px;border:1px solid var(--line);border-radius:12px;background:#e1f1e6;display:flex;align-items:center;justify-content:space-between;gap:15px}
+    .browser-note strong{display:block;font-size:17px;font-weight:700}
+    .browser-note p{font-size:14px;color:var(--muted);margin:2px 0 0}
+    .browser-note a{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--green);font-weight:700;white-space:nowrap;min-height:44px}
+    .browser-note a:hover{text-decoration:underline;text-underline-offset:4px}
+    .footer{border-top:1px solid var(--line);background:#fff;padding:22px 0 28px;color:var(--muted);font-size:13px}
+    .footer .shell{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap}
+    .footer-links{display:flex;gap:6px 15px;flex-wrap:wrap}
+    .footer a{font-weight:600}
+    .footer a:hover{text-decoration:underline;text-underline-offset:3px}
+    @media(min-width:741px){.platforms{align-items:stretch}.platform>p{min-height:45px}.platform .desktop-help{margin-top:auto!important;padding-top:12px}}
+    @media(max-width:740px){
+      .top .shell{min-height:68px;gap:10px}
+      .brand strong{font-size:25px}
+      .brand img{width:32px;height:43px}
       .brand small{font-size:11px}
-      .top-actions{gap:10px}
+      .top-actions{gap:0}
       .top-actions .nav-download{display:none}
-      .nav-enter{padding:11px 12px;font-size:13px!important}
-      .hero .shell{grid-template-columns:1fr;gap:0}
-      .hero-copy{padding:55px 0 46px}
-      .hero-copy>p{font-size:18px}
-      h1{font-size:clamp(49px,11vw,66px);max-width:480px}
-      .hero-visual{height:155px;margin:0 -22px}
-      .hero-visual img{width:100%;object-position:center 53%}
-      .hero-visual:before{background:linear-gradient(180deg,var(--ink-dark),transparent 50%),linear-gradient(0deg,#112d3540,transparent 80%)}
-      .floating-note{bottom:14px;right:22px;padding:8px 13px}
-      .floating-note small{display:none}
-      .floating-note strong{font-size:12px}
-      .downloads{padding-top:43px;padding-bottom:46px}
-      .downloads-heading{display:block}
-      .downloads-heading>p{margin-top:12px}
-      h2{font-size:38px}
-      .platforms{gap:11px}
-      .platform{padding:19px 16px;min-height:238px;border-radius:16px}
-      .platform h3{font-size:24px}
-      .platform-icon{height:45px;width:45px;border-radius:12px;margin-bottom:14px}
-      .platform-icon svg{height:25px;width:25px}
-      .platform-action{font-size:14px;padding:11px}
-      
-      
-      
-      
+      .nav-enter{font-size:13px!important}
+      .nav-enter svg{width:15px}
+      .hero{padding-top:15px}
+      .hero-panel{grid-template-columns:minmax(0,1fr);min-height:0;border-radius:15px}
+      .hero-copy{padding:27px 23px}
+      .hero-copy>p{font-size:16px}
+      h1{font-size:clamp(35px,8vw,48px);margin:13px 0}
+      .hero-visual{display:none}
+      .hero-buttons{display:grid;gap:9px;margin-top:20px}
+      .btn{width:100%;min-height:49px}
+      .downloads{padding-block:28px 30px}
+      .downloads-heading{display:block;margin-bottom:15px}
+      .downloads-heading>p{margin-top:9px}
+      .platforms{grid-template-columns:minmax(0,1fr);gap:12px}
+      .platform{padding:19px;border-radius:13px}
+      .platform[data-recommended=true]{padding:18px}
+      .platform h3{font-size:25px}
+      .browser-note{align-items:flex-start;flex-direction:column;gap:4px}
+      .browser-note a{white-space:normal}
+      .footer .shell{display:grid;gap:12px}
     }
-    @media(max-width:390px){.platforms{grid-template-columns:1fr}.platform{min-height:0}.platform p{margin-bottom:15px}.availability{margin-top:8px}h1{font-size:46px}}
-    /* Keep installation instructions readable in one column on phones. */
-    @media(max-width:740px){.platforms{grid-template-columns:minmax(0,1fr)}.mobile-pwa{padding:23px}.install-guide-heading{flex-wrap:wrap}}
-    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn,.nav-enter,.platform-action{transition:none}}
+    @media(max-width:360px){.shell{padding-inline:14px}.brand small{display:none}.hero-copy{padding:23px 18px}.platform{padding:15px}.platform[data-recommended=true]{padding:14px}.platform-icon{width:43px;height:43px}.platform-action{padding:11px 12px}.device-match{max-width:76px}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn,.platform-action,.install-chevron{transition:none}}
+
   </style>
 </head>
 <body>
   <header class="top">
     <div class="shell">
       <a class="brand" href="./" aria-label="Abbate Lernraum – Startseite">
-        <img src="./dist/assets/logo-abbate.png" width="44" height="57" alt="">
-        <span class="brand-wordmark"><strong>Abbate.</strong><small>Mit Wissen wächst Sicherheit.</small></span>
+        <img src="./dist/assets/logo-abbate.png" width="37" height="49" alt="">
+        <span class="brand-wordmark"><strong>Abbate Lernraum</strong><small>Mit Wissen wächst Sicherheit.</small></span>
       </a>
       <nav class="top-actions" aria-label="Schnellzugriff">
         <a class="nav-download" href="#downloads">App installieren</a>
-        <a class="nav-enter" href="./dist/">Zum Lernraum &nbsp;↗</a>
+        <a class="nav-enter" href="./dist/konto.html">Anmelden <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
       </nav>
     </div>
   </header>
   <main>
-    <section class="hero">
-      <div class="shell">
+    <section class="hero shell" aria-labelledby="welcome-title">
+      <div class="hero-panel">
         <div class="hero-copy">
-          <span class="eyebrow"><span class="dot"></span>Deine digitale Lernplattform</span>
-          <h1>Dein Lernraum.<br><span>Überall dabei.</span></h1>
-          <p>Ob am Schreibtisch oder unterwegs: Übe für deine Schulung, behalte deine Nachweise im Blick und melde dich mit demselben Konto an.</p>
+          <span class="eyebrow">Deine digitale Lernplattform</span>
+          <h1 id="welcome-title">Dein Lernraum.<br><span>Auf jedem Gerät.</span></h1>
+          <p>Lerne für deine Schulung und behalte deine Nachweise im Blick. Starte direkt oder installiere den Lernraum auf deinem Gerät.</p>
           <div class="hero-buttons">
-            <a href="#downloads" class="btn btn-gold">App installieren <span aria-hidden="true">↓</span></a>
-            <a href="./dist/" class="btn btn-outline">Im Browser starten <span aria-hidden="true">↗</span></a>
+            <a href="./dist/" class="btn btn-gold">Im Browser starten <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+            <a href="#downloads" class="btn btn-outline">App installieren <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 20h16"/></svg></a>
           </div>
         </div>
         <div class="hero-visual" aria-hidden="true">
-          <img src="./dist/assets/abbate-stapler-kundenfoto-hq.avif" width="600" height="610" alt="Gelber Jungheinrich-Gabelstapler der Fahrschule Andreas Abbate" fetchpriority="high">
-          <div class="floating-note">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12l5 5L20 6"/></svg>
-            <div><strong>Ein Konto. Alle Geräte.</strong><small>Deine Daten bleiben synchron.</small></div>
-          </div>
+          <img src="./dist/assets/abbate-stapler-kundenfoto-hq.avif" width="600" height="610" alt="" fetchpriority="high">
+          <div class="hero-caption">Ein Konto. Alle Geräte.</div>
         </div>
       </div>
     </section>
     <section id="downloads" class="downloads shell" aria-labelledby="downloads-title">
       <div class="downloads-heading">
-        <div><span class="section-kicker">Abbate Lernraum</span><h2 id="downloads-title">Abbate auf deinem Gerät nutzen.</h2></div>
-        <p>Der Lernraum kann auf iPhone, iPad und Android über den Browser zum Startbildschirm hinzugefügt werden.</p>
+        <div><span class="section-kicker">Download &amp; Einrichtung</span><h2 id="downloads-title">Wähle dein Gerät.</h2></div>
+        <p>Alle Geräte nutzen denselben Lernraum. Melde dich einfach mit deinem bestehenden Konto an.</p>
       </div>
       <div class="platforms" role="list">
-
-        <article class="platform ready mobile-pwa" data-platform="ios" role="listitem" aria-labelledby="ios-install-title">
-          <div class="install-platform-top">
-            <div class="platform-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="8" y="2" width="16" height="28" rx="3"/><path d="M13 6h6M15 26h2"/></svg></div>
-            <div><small>iOS · Safari</small><h3 id="ios-install-title">iPhone &amp; iPad</h3></div>
-          </div>
-          <div class="install-promise"><img src="./dist/icon-192.png" alt="Abbate App-Symbol" width="53" height="53" loading="lazy"><p><strong>Einrichtung auf iPhone und iPad</strong> Füge den Lernraum in Safari zum Home-Bildschirm hinzu und öffne ihn anschließend über das App-Symbol.</p></div>
-          <details class="install-accordion">
-            <summary><span class="install-help-symbol" aria-hidden="true">?</span><span class="install-help-copy"><strong>Installationsanleitung anzeigen</strong><small>iOS · 4 Schritte</small></span><span class="install-chevron" aria-hidden="true">⌄</span></summary>
-            <div class="install-guide-body"><p class="install-guide-label">Einrichtung unter iOS</p>
-              <ol class="pwa-steps">
-            <li><span>Öffne den <strong>Abbate Lernraum</strong> in Safari.</span></li>
-            <li><span>Tippe in Safari auf <strong>Teilen</strong> (das Quadrat mit Pfeil; ggf. über das Seitenmenü).</span></li>
-            <li><span>Wähle <strong>„Zum Home-Bildschirm hinzufügen“</strong>.</span></li>
-            <li><span>Aktiviere, falls angezeigt, <strong>„Als Web-App öffnen“</strong> und tippe auf <strong>„Hinzufügen“</strong>.</span></li>
-              </ol>
-            </div>
-          </details>
-          <a class="platform-action install-action" href="./dist/" aria-label="Abbate Lernraum in Safari öffnen; anschließend mit Teilen zum Home-Bildschirm hinzufügen"><span><strong>Lernraum öffnen</strong><small>Safari: Teilen → Zum Home-Bildschirm</small></span><svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+        <article class="platform ready" data-platform="ios" role="listitem" aria-labelledby="ios-install-title">
+          <div class="install-platform-top"><div class="platform-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="8" y="2" width="16" height="28" rx="3"/><path d="M13 6h6M15 26h2"/></svg></div><div><small>iOS · Safari</small><h3 id="ios-install-title">iPhone &amp; iPad</h3></div><span class="device-match" data-device-match hidden>Dein Gerät</span></div>
+          <p>Öffne den Lernraum in Safari und füge ihn deinem Home-Bildschirm hinzu.</p>
+          <a class="platform-action" href="./dist/"><span><strong>Lernraum öffnen</strong><small>Safari: Teilen → Zum Home-Bildschirm</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+          <details class="install-accordion"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 5 .4c0 1.8-2.5 2-2.5 4M12 17h.01"/></svg><span>Installationsanleitung anzeigen</span><svg class="install-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="install-guide-body"><p class="install-guide-label">Einrichtung unter iOS</p><ol class="pwa-steps"><li><span>Öffne den <strong>Abbate Lernraum</strong> in Safari. Wenn du aus WhatsApp kommst, öffne die Seite zuerst in Safari.</span></li><li><span>Tippe in Safari auf <strong>Teilen</strong> (Quadrat mit Pfeil; ggf. im Seitenmenü).</span></li><li><span>Wähle <strong>„Zum Home-Bildschirm hinzufügen“</strong>.</span></li><li><span>Aktiviere, falls angezeigt, <strong>„Als Web-App öffnen“</strong> und tippe auf <strong>„Hinzufügen“</strong>.</span></li></ol></div></details>
         </article>
-        <article class="platform ready mobile-pwa" data-platform="android" role="listitem" aria-labelledby="android-install-title">
-          <div class="install-platform-top">
-            <div class="platform-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="6" y="9" width="20" height="19" rx="4"/><path d="M10 9l-2-5m14 5 2-5M12 15h.01M20 15h.01M10 28v2m12-2v2"/></svg></div>
-            <div><small>Smartphone &amp; Tablet</small><h3 id="android-install-title">Android</h3></div>
-          </div>
-          <div class="install-promise"><img src="./dist/icon-192.png" alt="Abbate App-Symbol" width="53" height="53" loading="lazy"><p><strong>App direkt installieren</strong> Lade die Abbate-App direkt auf dein Android-Smartphone oder Tablet herunter.</p></div>
-          <details class="install-accordion">
-            <summary><span class="install-help-symbol" aria-hidden="true">?</span><span class="install-help-copy"><strong>Installationsanleitung anzeigen</strong><small>Android · 4 Schritte</small></span><span class="install-chevron" aria-hidden="true">⌄</span></summary>
-            <div class="install-guide-body"><p class="install-guide-label">Einrichtung unter Android</p>
-              <ol class="pwa-steps">
-            <li><span>Öffne den <strong>Abbate Lernraum</strong> in Chrome.</span></li>
-            <li><span>Tippe oben rechts auf das <strong>Drei-Punkte-Menü (⋮)</strong>.</span></li>
-            <li><span>Wähle <strong>„App installieren“</strong> oder <strong>„Zum Startbildschirm hinzufügen“</strong>.</span></li>
-            <li><span>Bestätige mit <strong>„Installieren“</strong> oder <strong>„Hinzufügen“</strong>. Die App erscheint auf deinem Startbildschirm.</span></li>
-              </ol>
-            </div>
-          </details>
-          <a class="platform-action install-action" href="https://app.gabelstaplerfahrschule-andreas.de/downloads/Abbate-Lernraum-Android.apk" download="Abbate-Lernraum-Android.apk" data-android-apk><span><strong>Android-App herunterladen</strong></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 20h16"/></svg></a>
-          <p class="android-apk-help" style="font-size:14px;line-height:1.45;margin:10px 0">Datei im Downloadordner öffnen und „Installieren“ wählen. Falls Android nachfragt, die Installation aus dieser Quelle erlauben.</p>
-          <a class="platform-action install-action" href="./dist/" aria-label="Abbate Lernraum in Chrome öffnen; anschließend über das Browsermenü als App installieren"><span><strong>Lernraum öffnen</strong><small>Chrome: Menü ⋮ → App installieren</small></span><svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+        <article class="platform ready" data-platform="android" role="listitem" aria-labelledby="android-install-title">
+          <div class="install-platform-top"><div class="platform-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="6" y="9" width="20" height="19" rx="4"/><path d="M10 9l-2-5m14 5 2-5M12 15h.01M20 15h.01M10 28v2m12-2v2"/></svg></div><div><small>Smartphone &amp; Tablet</small><h3 id="android-install-title">Android</h3></div><span class="device-match" data-device-match hidden>Dein Gerät</span></div>
+          <p>Lade die Android-App herunter oder nutze den Lernraum direkt über Chrome.</p>
+          <a class="platform-action" href="https://app.gabelstaplerfahrschule-andreas.de/downloads/Abbate-Lernraum-Android.apk" download="Abbate-Lernraum-Android.apk" data-android-apk><span><strong>Android-App herunterladen</strong></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 20h16"/></svg></a>
+          <p class="android-apk-help">Öffne die heruntergeladene Datei und folge den Installationshinweisen. Alternativ kannst du direkt im Browser starten.</p>
+          <a class="platform-action secondary-action" href="./dist/"><span><strong>Lernraum öffnen</strong><small>Chrome: Menü ⋮ → App installieren</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+          <details class="install-accordion"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 5 .4c0 1.8-2.5 2-2.5 4M12 17h.01"/></svg><span>Installationsanleitung anzeigen</span><svg class="install-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="install-guide-body"><p class="install-guide-label">Einrichtung unter Android</p><ol class="pwa-steps"><li><span>Öffne den <strong>Abbate Lernraum</strong> in Chrome.</span></li><li><span>Tippe oben rechts auf das <strong>Drei-Punkte-Menü (⋮)</strong>.</span></li><li><span>Wähle <strong>„App installieren“</strong> oder <strong>„Zum Startbildschirm hinzufügen“</strong>.</span></li><li><span>Bestätige die Einrichtung. Der Lernraum erscheint auf deinem Startbildschirm.</span></li></ol></div></details>
         </article>
-        <article class="platform" data-platform="windows" role="listitem">
-          <div class="platform-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M3 7l11-2v11H3zM17 4l12-2v14H17zM3 18h11v11L3 27zM17 18h12v13l-12-2z" fill="currentColor" stroke="none"/></svg></div>
-          <h3>Windows</h3><p>Die Abbate-App für deinen PC oder Laptop.</p><div class="platform-spacer"></div>
-          <span class="availability" data-status>Veröffentlichung folgt</span>
-          <a class="platform-action" data-download="windows" aria-disabled="true" tabindex="-1"><span>In Vorbereitung</span><svg viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 20h16"/></svg></a>
+        <article class="platform" data-platform="windows" role="listitem" aria-labelledby="windows-install-title">
+          <div class="install-platform-top"><div class="platform-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M3 7l11-2v11H3zM17 4l12-2v14H17zM3 18h11v11L3 27zM17 18h12v13l-12-2z" fill="currentColor" stroke="none"/></svg></div><div><small>PC &amp; Laptop</small><h3 id="windows-install-title">Windows</h3></div><span class="device-match" data-device-match hidden>Dein Gerät</span></div>
+          <p>Installiere den Lernraum auf deinem Windows-PC oder Laptop.</p>
+          <span class="availability" data-status>Download wird geprüft …</span>
+          <a class="platform-action" data-download="windows" aria-disabled="true" tabindex="-1"><span>Windows herunterladen</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 20h16"/></svg></a>
+          <p class="desktop-help">Datei nach dem Download öffnen. Bei Installationsproblemen einfach <a href="./dist/">im Browser starten</a>.</p>
         </article>
-        <article class="platform" data-platform="macos" role="listitem">
-          <div class="platform-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="3" y="5" width="26" height="18" rx="2"/><path d="M12 27h8M16 23v4"/></svg></div>
-          <h3>Mac</h3><p>Die Abbate-App für MacBook, iMac &amp; Mac mini.</p><div class="platform-spacer"></div>
-          <span class="availability" data-status>Veröffentlichung folgt</span>
-          <a class="platform-action" data-download="macos" aria-disabled="true" tabindex="-1"><span>In Vorbereitung</span><svg viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 20h16"/></svg></a>
+        <article class="platform" data-platform="macos" role="listitem" aria-labelledby="macos-install-title">
+          <div class="install-platform-top"><div class="platform-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="3" y="5" width="26" height="18" rx="2"/><path d="M12 27h8M16 23v4"/></svg></div><div><small>MacBook &amp; iMac</small><h3 id="macos-install-title">Mac</h3></div><span class="device-match" data-device-match hidden>Dein Gerät</span></div>
+          <p>Installiere den Lernraum auf deinem MacBook, iMac oder Mac mini.</p>
+          <span class="availability" data-status>Download wird geprüft …</span>
+          <a class="platform-action" data-download="macos" aria-disabled="true" tabindex="-1"><span>Mac herunterladen</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 20h16"/></svg></a>
+          <p class="desktop-help">Datei nach dem Download öffnen. Bei Installationsproblemen einfach <a href="./dist/">im Browser starten</a>.</p>
         </article>
       </div>
+      <aside class="browser-note" aria-label="Alternative ohne Installation">
+        <div><strong>Du musst nichts installieren.</strong><p>Der Lernraum funktioniert auch direkt im Browser. Deine Anmeldedaten bleiben dieselben.</p></div>
+        <a href="./dist/">Direkt loslegen <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+      </aside>
     </section>
   </main>
   <footer class="footer">
     <div class="shell">
-      <div class="footer-signature"><span>© Abbate Lernraum · Ein Lernangebot der Gabelstaplerfahrschule Abbate</span></div>
-      <span><a href="./dist/agb.html">AGB</a> · <a href="./dist/datenschutz.html">Datenschutz</a> · <a href="./dist/widerruf.html">Widerruf</a> · <a href="./dist/konto-loeschen.html">Konto löschen</a> · <a href="./dist/impressum.html">Impressum</a></span>
+      <span>© Abbate Lernraum · Gabelstaplerfahrschule Abbate</span>
+      <nav class="footer-links" aria-label="Rechtliche Informationen"><a href="./dist/agb.html">AGB</a><a href="./dist/datenschutz.html">Datenschutz</a><a href="./dist/widerruf.html">Widerruf</a><a href="./dist/konto-loeschen.html">Konto löschen</a><a href="./dist/impressum.html">Impressum</a></nav>
     </div>
   </footer>
   <script>
-    (async function() {
+    function preferredDevice(agent,platform,touchPoints) {
+      const ua=String(agent||''),os=String(platform||'');
+      if (/iPad|iPhone|iPod/i.test(ua)||/Mac/i.test(os)&&touchPoints>1) return "ios";
+      if (/Android/i.test(ua)||/Android/i.test(os)) return "android";
+      if (/Windows/i.test(os)||/Windows/i.test(ua)) return "windows";
+      if (/Mac/i.test(os)||/Macintosh/i.test(ua)) return "macos";
+      return "";
+    }
+    function prioritizeDevice() {
+      const device=preferredDevice(navigator.userAgent,navigator.userAgentData?.platform||navigator.platform,navigator.maxTouchPoints||0);
+      if (!device) return;
+      const card=document.querySelector('[data-platform="'+device+'"]');
+      const list=document.querySelector(".platforms");
+      if (!card||!list) return;
+      card.dataset.recommended="true";
+      card.querySelector("[data-device-match]").hidden=false;
+      list.prepend(card);
+    }
+    function desktopDownloadURL(value) {
+      if(typeof value!=="string"||!value) return "";
       try {
-        const response = await fetch("./downloads.json", { cache: "no-store" });
-        if (!response.ok) return;
-        const links = await response.json();
-        for (const platform of ["windows","macos"]) {
-          const url = links[platform];
-          if (typeof url !== "string" || !/^https:\/\/[^/\s]+/i.test(url)) continue;
-          const card = document.querySelector('[data-platform="' + platform + '"]');
-          const action = card && card.querySelector("[data-download]");
-          if (!card || !action) continue;
-          card.classList.add("ready");
-          card.querySelector("[data-status]").textContent = "Jetzt verfügbar";
-          action.href = url;
-          action.removeAttribute("aria-disabled");
-          action.removeAttribute("tabindex");
-          action.querySelector("span").textContent = "Jetzt herunterladen";
-          
+        const url=new URL(value);
+        if(url.protocol!=="https:"||url.hostname!=="github.com"||url.username||url.password||url.port||!/^\/Cra4Zzy\/Andreas-app\/releases\/download\/[^/]+\/[^/]+$/i.test(url.pathname)||url.search||url.hash) return "";
+        return url.href;
+      } catch {return "";}
+    }
+    prioritizeDevice();
+    (async function() {
+      let links={};
+      try {
+        const response=await fetch("./downloads.json",{cache:"no-store"});
+        if(response.ok) {
+          const data=await response.json();
+          if(data&&typeof data==="object") links=data;
         }
-        // Internal desktop builds are offered as test downloads; no production certification is implied.
-        for (const [platform, key, label] of [
-          ["windows", "windowsPreview", "Windows herunterladen"],
-          ["macos", "macosPreview", "Mac herunterladen"]
-        ]) {
-          if (links[platform]) continue;
-          const url = links[key];
-          if (typeof url !== "string" || !/^https:\/\/github\.com\/[^/\s]+\/[^/\s]+\/releases\/download\/[^/\s]+\/[^/\s]+$/i.test(url)) continue;
-          const card = document.querySelector('[data-platform="' + platform + '"]');
-          const action = card && card.querySelector("[data-download]");
-          if (!card || !action) continue;
-          card.classList.add("ready");
-          card.querySelector("[data-status]").textContent = platform === "macos" ? "Mac-Testversion verfügbar" : "Desktop-Version verfügbar";
-          action.href = url;
-          action.rel = "noopener noreferrer";
-          action.removeAttribute("aria-disabled");
-          action.removeAttribute("tabindex");
-          action.querySelector("span").textContent = label;
+      } catch {}
+      for (const platform of ["windows","macos"]) {
+        const card=document.querySelector('[data-platform="'+platform+'"]');
+        const action=card?.querySelector("[data-download]");
+        const status=card?.querySelector("[data-status]");
+        if(!card||!action||!status) continue;
+        const production=desktopDownloadURL(links[platform]);
+        const preview=desktopDownloadURL(links[platform+"Preview"]);
+        const url=production||preview;
+        if(!url) {
+          status.textContent="Download derzeit nicht verfügbar";
+          action.querySelector("span").textContent="Derzeit nicht verfügbar";
+          continue;
         }
-      } catch (error) {
-        // Never present a placeholder as an active download.
+        card.classList.add("ready");
+        status.textContent=production?"Zum Download bereit":"Testversion verfügbar";
+        action.href=url;
+        action.rel="noopener noreferrer";
+        action.removeAttribute("aria-disabled");
+        action.removeAttribute("tabindex");
+        action.querySelector("span").textContent=platform==="windows"?"Windows herunterladen":"Mac herunterladen";
+        if(!production) action.querySelector("span").textContent+=" (Testversion)";
       }
     })();
   </script>
