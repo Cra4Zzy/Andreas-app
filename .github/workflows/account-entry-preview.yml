@@ -1,0 +1,34 @@
+name: Account entry preview validation
+on:
+  push:
+    branches: [feature/clear-account-entry-20261214]
+permissions:
+  contents: read
+concurrency:
+  group: account-entry-preview-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install chromium --with-deps
+      - name: Check entry layouts and mocked account flows
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/abbate-entry-http.log 2>&1 &
+          node scripts/verify-account-entry.cjs
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: abbate-account-entry-preview
+          path: artifacts/entry-preview
+          retention-days: 7
