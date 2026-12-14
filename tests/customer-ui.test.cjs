@@ -111,7 +111,7 @@ test('homepage hero identifies the certified examination provider',()=>{
 test('learning UI stays focused and identifies recorded theory examination honestly',()=>{
   assert.doesNotMatch(read('dist/index.html'),/id="download-banner"/);
   assert.doesNotMatch(read('dist/index.html'),/download-banner\.css/);
-  assert.match(read('dist/app.js'),/Theorieprüfungen werden serverseitig ausgewertet und an die Fahrschule übermittelt/);
+  assert.match(read('dist/app.js'),/Theorieprüfungen werden automatisch ausgewertet\. Ab 60 % richtigen Antworten ist die Theorieprüfung bestanden\. Die Ergebnisse werden an die Fahrschule übermittelt\./);
   assert.match(read('dist/styles.css'),/\.exam-disclaimer/);
 });
 
@@ -133,10 +133,10 @@ test('server-side desktop web updates verify release revisions and protect in-pr
   assert.doesNotThrow(()=>new (require('node:vm').Script)(manager));
 });
 
-test('exam disclaimer identifies school responsibility and separate practical qualifications',()=>{
+test('exam disclaimer identifies automatic grading, school notification and separate practical qualifications',()=>{
   const app=read('dist/app.js');
   const disclaimer=app.match(/<p class="exam-disclaimer">([^<]+)<\/p>/);
-  assert.equal(disclaimer?.[1],"Theorieprüfungen werden serverseitig ausgewertet und an die Fahrschule übermittelt. Die fachliche Bewertung erfolgt durch die Fahrschule; praktische Prüfungen und Unterweisungen bleiben gesondert erforderlich.");
+  assert.equal(disclaimer?.[1],"Theorieprüfungen werden automatisch ausgewertet. Ab 60 % richtigen Antworten ist die Theorieprüfung bestanden. Die Ergebnisse werden an die Fahrschule übermittelt. Praktische Prüfungen und Unterweisungen bleiben gesondert erforderlich.");
   const context={};
   require('node:vm').runInNewContext(read('dist/i18n-modern.js'),context);
   const translated=context.ABBATE_I18N_MODERN[disclaimer[1]];
@@ -200,3 +200,4 @@ test('web assets are verified before the large Android download and transient fa
   assert.ok(pipeline.indexOf('Web pages and all release images verified')<pipeline.indexOf('Verify published Android installer over HTTPS'));
   assert.match(pipeline,/cmp -s website\/downloads\/Abbate-Lernraum-Android\.apk live-android\.apk/);
 });
+
