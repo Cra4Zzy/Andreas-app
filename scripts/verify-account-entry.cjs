@@ -22,7 +22,7 @@ window.ABBATE_BACKEND={
  message:e=>e.message||'Testfehler'
 };`;
 async function setup(browser,viewport={width:1440,height:1000}){
- const context=await browser.newContext({viewport,deviceScaleFactor:1});
+ const context=await browser.newContext({viewport,deviceScaleFactor:1,locale:'de-DE'});
  const errors=[];
  await context.route('**/*',async route=>{
   const u=new URL(route.request().url());
@@ -81,7 +81,7 @@ async function setup(browser,viewport={width:1440,height:1000}){
  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
  await page.waitForFunction(()=>!document.querySelector('#portal-content').hasAttribute('aria-busy'));
  assert.equal(await page.evaluate(()=>window.__registerNode===document.querySelector('#register-form')),true);
- assert.equal(await page.locator('[data-auth-entry]').getAttribute('data-auth-screen'),'register');
+ assert.equal(await page.locator('.portal-auth-entry').getAttribute('data-auth-screen'),'register');
  await page.locator('#portal-language').click();
  await page.locator('#portal-language-grid [data-code="en"]').click();
  await page.waitForFunction(()=>document.querySelector('#auth-register-title').textContent==='Create a new account');
