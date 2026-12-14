@@ -27,7 +27,7 @@ function scene({view='login',me=null,mounted=true,hash='',search=''}={}){
       }}
     };
     const panels=['choice','login','register'].map(mode=>({
-      dataset:{authPanel:mode},hidden:mode!=='choice',
+      dataset:{authPanel:mode},hidden:mode!=='choice',scrollIntoView:()=>{scrolls.push(mode);},
       title:{
         focus:()=>{focused=mode;},
         scrollIntoView:()=>{scrolls.push(mode);}
@@ -42,6 +42,8 @@ function scene({view='login',me=null,mounted=true,hash='',search=''}={}){
         if(selector==='form[data-busy="true"]')return busyForm();
         const title=selector.match(/^\[data-auth-panel="(choice|login|register)"\] \[data-auth-title\]$/);
         if(title)return panels.find(panel=>panel.dataset.authPanel===title[1]).title;
+        const panel=selector.match(/^\[data-auth-panel="(choice|login|register)"\]$/);
+        if(panel)return panels.find(item=>item.dataset.authPanel===panel[1]);
         throw Error('Unsupported entry selector: '+selector);
       },
       querySelectorAll(selector){

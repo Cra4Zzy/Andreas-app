@@ -30,7 +30,7 @@ body[data-auth-entry="true"] .portal-main{max-width:1220px;padding-top:36px;padd
 .portal-auth-switch .portal-text{font-weight:600}
 .portal-auth-registration{max-width:700px}
 .portal-auth-registration .portal-consent{background:#f6f7f8;border:1px solid #dce0e5;border-radius:10px;padding:12px 14px}
-.portal-auth-entry [data-auth-title]{scroll-margin-top:24px}
+.portal-auth-entry [data-auth-panel]{scroll-margin-top:24px}
 .portal-auth-entry button:disabled{opacity:.55;cursor:wait}
 .portal-auth-entry button:focus-visible{outline:3px solid #99721d;outline-offset:4px}
 @media(max-width:700px){

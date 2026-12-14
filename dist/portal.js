@@ -189,7 +189,7 @@
     if(focus){
       const title=entry.querySelector('[data-auth-panel="'+mode+'"] [data-auth-title]');
       title?.focus({preventScroll:true});
-      title?.scrollIntoView?.({block:'start',behavior:'auto'});
+      entry.querySelector('[data-auth-panel="'+mode+'"]')?.scrollIntoView?.({block:'start',behavior:'auto'});
     }
   }
   function login(){
