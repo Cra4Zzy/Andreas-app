@@ -21,7 +21,13 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm install --no-save --package-lock=false playwright@1.62.1
-      - run: npx playwright install chromium --with-deps
+      - name: Use the browser provided by the runner
+        run: |
+          if command -v google-chrome > /dev/null; then
+            printf 'CHROME_BIN=%s\n' "$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            npx playwright install chromium
+          fi
       - name: Check entry layouts and mocked account flows
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/abbate-entry-http.log 2>&1 &

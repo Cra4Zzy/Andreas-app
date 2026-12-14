@@ -40,7 +40,7 @@ async function setup(browser,viewport={width:1440,height:1000}){
  return {context,page,errors};
 }
 (async()=>{
- const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox']});
  const scene=await setup(browser);
  const {page}=scene;
  assert.equal(await page.locator('#login-form').isVisible(),false);
@@ -123,6 +123,7 @@ async function setup(browser,viewport={width:1440,height:1000}){
  assert.equal(await login.page.evaluate(()=>window.__authCalls.length),1);
  await login.page.screenshot({path:out+'/login.png',fullPage:true});
  for(const [suffix,visible] of [['#registrieren','#register-form'],['#anmelden','#login-form'],['?next=verwaltung','#login-form'],['#passwort','#recovery-form']]){
+  await login.page.goto('about:blank');
   await login.page.goto(base+suffix);
   await login.page.locator(visible).waitFor({state:'visible'});
  }
