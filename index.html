@@ -159,7 +159,7 @@
       .browser-note a{white-space:normal}
       .footer .shell{display:grid;gap:12px}
     }
-    @media(max-width:360px){.shell{padding-inline:14px}.brand small{display:none}.hero-copy{padding:23px 18px}.platform{padding:15px}.platform[data-recommended=true]{padding:14px}.platform-icon{width:43px;height:43px}.platform-action{padding:11px 12px}.device-match{max-width:76px}}
+    @media(max-width:360px){.shell{padding-inline:14px}.brand strong{font-size:21px}.brand small{display:none}.nav-enter svg{display:none}.hero-copy{padding:23px 18px}.platform{padding:15px}.platform[data-recommended=true]{padding:14px}.platform-icon{width:43px;height:43px}.platform-action{padding:11px 12px}.device-match{max-width:76px}}
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn,.platform-action,.install-chevron{transition:none}}
 
   </style>
@@ -262,12 +262,8 @@
       list.prepend(card);
     }
     function desktopDownloadURL(value) {
-      if(typeof value!=="string"||!value) return "";
-      try {
-        const url=new URL(value);
-        if(url.protocol!=="https:"||url.hostname!=="github.com"||url.username||url.password||url.port||!/^\/Cra4Zzy\/Andreas-app\/releases\/download\/[^/]+\/[^/]+$/i.test(url.pathname)||url.search||url.hash) return "";
-        return url.href;
-      } catch {return "";}
+      // Only links from the official release repository, with safe tag and file names.
+      return typeof value==="string"&&/^https:\/\/github\.com\/Cra4Zzy\/Andreas-app\/releases\/download\/[A-Za-z0-9][A-Za-z0-9._-]*\/[A-Za-z0-9][A-Za-z0-9._-]*$/i.test(value)&&!/\s/.test(value)?value:"";
     }
     prioritizeDevice();
     (async function() {
