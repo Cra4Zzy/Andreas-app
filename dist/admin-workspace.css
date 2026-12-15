@@ -477,3 +477,21 @@ body[data-view=admin] .annual-stage2-option:has(input:checked){background:#d4efd
 
 /* Payment states: open = red, reported = amber, confirmed = green. */
 body[data-view=admin] .abbate-payment-badge.abbate-payment-open{background:#fde8e8;color:#a61b1b;box-shadow:inset 0 0 0 1px #efb5b5}
+/* Audited name corrections remain visible beside the participant's current name. */
+body[data-view=admin] .abbate-name-panel{margin:0;padding:16px;border:1px solid var(--ad-line);border-radius:12px;background:var(--ad-surface);box-shadow:none}
+.abbate-name-panel>details>summary{cursor:pointer;font-weight:700;color:var(--ad-ink)}
+.abbate-name-history{margin-top:14px;padding-top:14px;border-top:1px solid var(--ad-line);min-width:0}
+.abbate-name-history-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.abbate-name-history-heading h3{margin:0;font-size:16px;color:var(--ad-ink)}
+.abbate-name-history-heading>span{font-size:12px;color:var(--ad-mid);white-space:nowrap}
+.abbate-name-history-list{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.abbate-name-change{padding:12px;background:#edf3ee;border:1px solid #c4d2c6;border-radius:8px;min-width:0}
+.abbate-name-change dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 20px;margin:0}
+.abbate-name-change dt{font-size:12px;color:var(--ad-mid);font-weight:500;margin-bottom:3px}
+.abbate-name-change dd{margin:0;font-size:16px;font-weight:700;color:var(--ad-ink);overflow-wrap:anywhere}
+.abbate-name-change-meta{margin:8px 0 0;font-size:12px;line-height:1.5;color:var(--ad-mid);overflow-wrap:anywhere}
+.abbate-name-history-older{margin-top:10px}
+.abbate-name-history-older>summary{font-size:14px;color:var(--ad-green);cursor:pointer;padding:7px 0}
+.abbate-name-history-older[open]>.abbate-name-history-list{margin-top:5px}
+.abbate-name-history-empty{margin:0;font-size:13px}
+@media(max-width:700px){body[data-view=admin] .abbate-name-panel{padding:12px}.abbate-name-change dl{grid-template-columns:1fr;gap:9px}.abbate-name-history-heading{gap:8px}}
