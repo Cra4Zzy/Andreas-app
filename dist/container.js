@@ -2,7 +2,7 @@
 (() => {
 const B=globalThis.ABBATE_BACKEND, shell=document.querySelector('#shell'), dialog=document.querySelector('dialog'), toast=document.querySelector('#toast');
 const tables=['clients','assets','orders','templates','inspections','reports','repairs','attachments'];
-const labels={home:'Übersicht',assets:'Containerbestand',clients:'Kunden & Standorte',orders:'Prüfaufträge',inspections:'Prüfungen',defects:'Mängel & Nachprüfungen',reports:'Prüfberichte',templates:'Prüfvorlagen'};
+const labels={home:'Prüfplan',due:'Prüffristen',assets:'Containerbestand',clients:'Kunden & Standorte',orders:'Prüfaufträge',inspections:'Prüfungen',defects:'Mängel & Nachprüfungen',reports:'Prüfberichte',templates:'Prüfvorlagen'};
 const titles={clients:'Kunde',assets:'Container',orders:'Auftrag',templates:'Prüfvorlage'};
 const types={abroll:'Abrollcontainer',absetz:'Absetzcontainer',presse:'Mobile Behälterpresse'};
 const kinds={recurring:'Wiederkehrende Prüfung',initial:'Erstprüfung',after_repair:'Nach Reparatur',extraordinary:'Außerordentliche Prüfung',reinspection:'Nachprüfung'};
@@ -11,7 +11,19 @@ const orderStatus={planned:'Geplant',in_progress:'In Arbeit',completed:'Abgeschl
 const severity={minor:'Gering',major:'Erheblich',critical:'Sicherheitsrelevant'};
 const sections={mechanical:'Mechanik',hydraulic:'Hydraulik',electrical:'Elektrik'};
 const icons={
- home:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+ search:'M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M16 16l5 5',
+ sort:'M4 6h16M4 12h12M4 18h8',
+ asc:'M4 6h8M4 12h12M4 18h16',
+ expand:'M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5',
+ left:'M15 5l-7 7 7 7',
+ right:'M9 5l7 7-7 7',
+ late:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 7v6m0 4v.1',
+ work:'M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M12 8v5l3 2',
+ open:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0',
+ play:'M7 4l12 8-12 8Z',
+ home:'M3 5h18v16H3z M7 3v4m10-4v4M3 10h18M7 14h2m4 0h3m-9 3h2',
+ due:'M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M12 8v5l3 2',
+ orders:'M5 5h6M5 5v15h15v-7M10 15l4-1 8-8-4-4-8 8zM16 4l4 4',
  assets:'M2 5h20v14H2z M6 8v8m4-8v8m4-8v8m4-8v8 M5 19v2m14-2v2',
  clients:'M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M12 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M16 4q6 3 0 7m1 4q5 1 5 6',
  orders:'M3 5h18v16H3z M7 3v4m10-4v4M3 10h18m-14 5h4',
@@ -23,7 +35,70 @@ const icons={
  sync:'M20 5v6h-6 M4 19v-6h6 M20 11a8 8 0 0 0-15-3m-1 5a8 8 0 0 0 15 3',
  exit:'M10 4H4v16h6 M9 12h12m-5-5 5 5-5 5',pdf:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',close:'M5 5l14 14M19 5 5 19'
 };
-const art=`<svg class="art" viewBox="0 0 330 170" aria-hidden="true"><g fill="none" stroke="#f4d28e" stroke-width="1.7" stroke-linejoin="round"><path opacity=".3" stroke-dasharray="4 5" d="M5 141 300 57M18 160 320 74M14 119l110 48M210 50l109 43M16 79V24m287 20V3M11 22 230 1"/><path fill="#28584b" d="m19 76 189-50 96 24-23 74-176 39z"/><path fill="#3c685a" d="m19 76 94 30 191-56-96-24z"/><path fill="#133b31" d="m36 76 171-44 78 19-172 48z"/><path d="m20 82 92 31 189-57M113 106l-8 57m-2-47-5 38-48-21-19-43zM114 154l165-37 14-54-170 51zM49 89l16 48m-1-43 12 48m4-43 6 47M54 72l153-39 1 40m0-31 60 15"/><g stroke-width="4">${Array.from({length:7},(_,i)=>`<path d="m${137+i*22} ${111-i*6.53} -${8+i} ${39+i*1.35}"/>`).join('')}</g><path d="m80 105 13 5-2 10-12-5zM64 143v6l10 5 6-3m175-22v5l-10 3-6-3"/></g></svg>`;
+// Axonometric drawings share the same mounting rails and dimension grid.
+function drawing(asset){
+ const skip=asset.asset_type==='absetz',press=asset.asset_type==='presse';
+ 
+ const ribs=Array.from({length:6},(_,i)=>{
+ const l=41+i*46;
+ return `<g transform="translate(${l} 0)"><path d="M-3 6h13v112H-3z" fill="#9d5a02" opacity=".34"/><path d="M-6 5H5v109H-6Z" fill="#b1700d"/><path d="M-6 5h8v109h-8z" fill="url(#edge)"/><path d="M-6 6v108" stroke="#fff1a9" stroke-width="1.6"/><path d="M-5 5h8l3 6h-13z" fill="#e69f18"/><circle cy="101" r="1.45" fill="#986511"/></g>`}).join('');
+ return `<svg class="model" viewBox="0 0 510 290" role="img" aria-label="${esc(types[asset.asset_type])} · technische Ansicht">
+ <defs>
+ <linearGradient id="body" x1="0" x2="0.15" y1="0" y2="1"><stop stop-color="#f8b71d"/><stop offset=".18" stop-color="#ffce41"/><stop offset="1" stop-color="#efac18"/></linearGradient>
+ <linearGradient id="rear" x2="0" y2="1"><stop stop-color="#d89212"/><stop offset=".65" stop-color="#b46b04"/><stop offset="1" stop-color="#8f5307"/></linearGradient>
+ <linearGradient id="edge"><stop stop-color="#ffd859"/><stop offset=".78" stop-color="#f8bb29"/><stop offset="1" stop-color="#e69f19"/></linearGradient>
+ <linearGradient id="inside" x2=".1" y2="1"><stop stop-color="#3b3630"/><stop offset="1" stop-color="#926525"/></linearGradient>
+ <linearGradient id="steel" x2=".35" y2=".9"><stop stop-color="#757975"/><stop offset=".25" stop-color="#2e3332"/><stop offset=".65" stop-color="#161b1f"/><stop offset="1" stop-color="#575854"/></linearGradient>
+ <pattern id="caution" width="12" height="25" patternUnits="userSpaceOnUse" patternTransform="skewX(-26)"><path d="M0 0h6v25H0z" fill="#232520"/></pattern>
+ <filter id="blur" x="-35%" y="-50%" width="180%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
+ </defs>
+ <g transform="translate(${skip?40:0} ${skip?24:0}) scale(${skip?.84:1} ${skip?.86:1})">
+ <path d="M30 192 155 258 475 168 354 112Z" fill="#141b25" opacity=".21" filter="url(#blur)"/>
+ <g transform="translate(154 125) skewY(-15) scale(1 1)">
+ <path d="M0 102h312v20l-8 9H0Z" fill="#3c372b"/><path d="M0 127h305v5H0Z" fill="#191e21"/>
+ <g transform="translate(285 127)"><circle r="13" fill="#242522"/><circle r="9" fill="#555652"/><circle r="4" fill="#20201f"/></g>
+ </g>
+ <path d="M38 66 350 0 465 50 153 132Z" transform="translate(0 11)" fill="url(#inside)"/>
+ <path d="M39 78 349 12v104L45 184Z" fill="url(#inside)"/>
+ <path d="M349 12 465 61v112l-116-57Z" fill="#73521b"/>
+ <path d="M40 77 349 9 465 59 154 141Z M58 80 350 16 450 58 154 133Z" fill="#ffda57" fill-rule="evenodd"/>
+ <g transform="matrix(1 -.265 0 1 154 136)">
+ <path d="M0 0H311V110L0 116Z" fill="url(#body)"/>
+ <path d="M0 0h311v9H0z" fill="#a2690a"/><path d="M0 0h311v5H0z" fill="#f3b023"/>
+ <path d="M0 50h310M0 63h310M0 94h310" stroke="#c98400" opacity=".38" stroke-width="1.4"/>
+ <path d="M0 51h310M0 65h310M0 96h310" stroke="#ffdf68" stroke-width="1"/>
+ ${ribs}
+ <path d="M0 0h11v115H0zM299 0h12v112h-12z" fill="url(#edge)"/>
+ <path d="M10 4v107M299 4v107" stroke="#b1740b" stroke-width="2"/>
+ <path d="M0 106h311v9H0z" fill="#eb9f0b"/><path d="M0 106h311" stroke="#ffe077" stroke-width="2"/>
+ <path d="M0 115h311v5H0z" fill="#875411"/>
+ <path d="M-2 -3h315v8H-2z" fill="#e9a00e"/><path d="M-2 -3h315" stroke="#ffdf7b" stroke-width="2"/>
+ <path d="M53 29h71v23H53z" fill="#262b2c"/><text x="88" y="45" text-anchor="middle" fill="#fff" font-family="Mono,monospace" font-size="${String(asset.container_number).length>8?8:12}">${esc(String(asset.container_number).length>13?'ABBATE':asset.container_number)}</text>
+ <path d="M261 86h31v13h-31z" fill="url(#caution)"/>
+ <path d="M5 10v94M304 6v96" stroke="#ffe685" stroke-width="2"/>
+ ${press?'<rect x="182" y="12" width="112" height="90" fill="#484c4e"/><rect x="190" y="24" width="36" height="34" fill="#bcbebe"/><circle cx="206" cy="38" r="6" fill="#b73725"/><path d="M235 28h48m-48 5h48m-48 5h48m-48 5h48m-48 5h48" stroke="#171c22" stroke-width="2"/>':''}
+ ${skip?'<circle cx="168" cy="41" r="16" fill="#ae6708"/><circle cx="168" cy="41" r="11" fill="url(#steel)"/>':''}
+ </g>
+ <g transform="matrix(1 .5 0 1 38 78)">
+ <path d="M0 0H116V119H0Z" fill="url(#rear)"/>
+ <path d="M0 0h8v115H0zM106 0h10v115h-10zM50 0h18v115H50z" fill="#d58c0a"/>
+ <path d="M6 4v108M54 5v107M113 6v106" stroke="#f8b32e" stroke-width="2"/>
+ <path d="M0 8h115M0 104h115" stroke="#814702" stroke-width="2"/>
+ <path d="M-2 -4h118v9H-2zM0 104h116v11H0z" fill="#e8a41b"/>
+ <path d="M0 -4h116" stroke="#f8c13e" stroke-width="2"/>
+ <path d="M0 115h116v5H0z" fill="#563e20"/>
+ <path d="M32 13h8v93h-8zM73 13h8v93h-8z" fill="#74460a"/>
+ <path d="M28 11h8v94h-8zM69 11h8v94h-8z" fill="#eca918"/>
+ <path d="M26 27H8v8h18M80 27h19v8H80" fill="#373934"/>
+ <path d="M31 58v-13q0-12 11-12h14q12 0 12 12v13" stroke="url(#steel)" stroke-width="9" fill="none"/>
+ <path d="M30 58l-9 44h20l-5-44ZM67 58l-8 44h21l-7-44Z" fill="#d3880b"/>
+ <path d="M30 58l-9 44M67 58l-8 44" stroke="#f6ba29" stroke-width="2"/>
+ <g fill="#292c29"><path d="M12 114h14v12H12zM85 114h14v12H85z"/></g>
+ </g>
+ ${press?'<path d="M38 74 349 7 467 51 154 132Z" fill="#555a5f"/><path d="M61 77 351 13M77 85 368 20M94 93 385 27M111 101 402 34M128 109 419 41M145 117 436 48" stroke="#707579" stroke-width="4"/>':''}
+ </g></svg>`;
+}
+
 const esc=v=>String(v??'').replace(/[<>&"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icon=k=>k?`<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[k]}"/></svg>`:'';
 const btn=(a,t,i='',cls='',id='',extra='')=>`<button type="button" class="btn ${cls}" data-action="${a}" data-id="${esc(id)}" data-extra="${esc(extra)}" aria-label="${esc(t)}">${icon(i)}${esc(t)}</button>`;
@@ -52,6 +127,7 @@ function fail(err){
  notify(message,true);
 }
 function gate(message){
+ Object.assign(plan,{query:'',search:false,index:0,filter:'all',selected:null});
  epoch++;dirty=editDirty=false;current=null;me=null;db={};dialog.close();dialog.replaceChildren();toast.hidden=true;
  shell.innerHTML=`<main class="gate"><h1>Abbate Prüfservice</h1><p>${esc(message)}</p><a href="./verwaltung.html">Zur Verwaltung und Anmeldung</a></main>`;
 }
@@ -120,20 +196,100 @@ function reportRow(r){
  return item(reportTitle(r),join(r.container_number||number(i?.asset_id),r.name||client(i?.client_id),date(r.created_at)),
  r.voided_at?'':btn('pdf','PDF','pdf','',r.id),r.voided_at?tag('Storniert','red'):old?tag('Frühere Revision','amber'):tag(r.pdf_created_at?'Archiviert':'PDF erstellen'));
 }
-function dashboard(){
- const due=dueList().filter(i=>i.next_due_on<=new Date(Date.parse(today())+30*86400000).toISOString().slice(0,10));
+const plan={filter:'all',query:'',search:false,descending:false,index:0,selected:null};
+function planRows(){
+ const rows=[],now=today();
  const drafts=db.inspections.filter(i=>i.status==='draft');
- const flaws=findings().filter(x=>!x.reviewed&&!x.repairs.length);
- const stats=[['assets','Container',active('assets').length,'assets'],['due','Fällig in 30 Tagen',due.length,'orders','amber'],['inspections','In Bearbeitung',drafts.length,'inspections'],['defects','Mängel ohne Reparatur',flaws.length,'defects','red']];
- const setup=!active('clients').length?'clients':!active('assets').length?'assets':!active('templates').some(t=>t.approved_at&&active('assets').some(a=>a.asset_type===t.asset_type))?'templates':null;
- const steps={clients:['Kunden anlegen','Lege zuerst den Auftraggeber an. Danach kannst du seine Container und Prüfaufträge zuordnen.'],assets:['Container erfassen','Übernimm die vorhandene Containernummer und ordne den Container einem Kunden zu.'],templates:['Prüfvorlage erstellen','Hinterlege die Prüfpunkte für die jeweilige Bauart. Vor dem Einsatz ist eine fachliche Freigabe erforderlich.']};
- const link=(key,t)=>btn('nav',t,'next','flat',key);
- return `<div class="stats">${stats.map(([key,label,n,ic,c])=>`<button class="stat" data-action="nav" data-id="${key}"><span><small>${label}</small><strong>${n}</strong></span><span class="boxIcon ${c||''}">${icon(ic)}</span></button>`).join('')}</div>
- ${setup?`<section class="hero"><div><span class="kicker">Einrichtung · Schritt ${Object.keys(steps).indexOf(setup)+1} von 3</span><h2>${steps[setup][0]}</h2><p>${steps[setup][1]}</p>${btn('edit',steps[setup][0],'plus','',setup)}</div>${art}</section>`:''}
- <div class="cols"><div class="stack">${panel('Anstehende Prüfungen',due.slice(0,5).map(dueRow).join('')||empty('orders','Keine anstehenden Termine','Hier erscheinen überfällige und in den nächsten 30 Tagen fällige Prüfungen.'),link('due','Alle Fristen'))}
- ${panel('Letzte Prüfberichte',db.reports.slice(0,4).map(reportRow).join('')||empty('reports','Noch keine Berichte','Abgeschlossene Prüfungen werden hier mit ihrer Berichtsnummer abgelegt.'),link('reports','Archiv'))}</div>
- <div class="stack">${panel('Entwürfe',drafts.slice(0,5).map(inspectRow).join('')||empty('inspections','Keine offenen Entwürfe','Begonnene Prüfungen kannst du hier fortsetzen.'),link('inspections','Alle Prüfungen'))}
- ${panel('Prüfaufträge',active('orders').filter(o=>['planned','in_progress'].includes(o.status)).slice(0,5).map(o=>masterRow('orders',o)).join('')||empty('orders','Keine offenen Aufträge','Plane den nächsten Einsatz für einen Kunden.',btn('edit','Auftrag anlegen','plus','','orders')),link('orders','Alle Aufträge'))}</div></div>`;
+ const linked=new Set(drafts.filter(i=>{
+  const scheduled=get('orders',i.order_id)?.scheduled_on;
+  return !scheduled||scheduled===i.payload.inspection_date;
+ }).map(i=>i.order_id));
+ const seen=new Set(db.inspections.filter(i=>i.status!=='void').map(i=>i.asset_id));
+ function add(id,asset,order,draft,when,kind,due=false){
+  const late=!!when&&when<now&&(due||(!draft&&!!order));
+  const work=!!draft||order?.status==='in_progress';
+  const state=late?'late':work?'work':'open';
+  const label=late?'Überfällig':work?'In Arbeit':due&&when===now?'Fällig':when?'Geplant':'Offen';
+  rows.push({id,asset,order,draft,when,kind,due,late:!!late,work,now:when===now,state,label,
+   num:asset?.container_number||order?.order_number||'–',
+   type:asset?types[asset.asset_type]:'Prüfauftrag',
+   client:client(draft?.client_id||asset?.client_id||order.client_id),
+   location:order?.location||asset?.location||''});
+ }
+ for(const i of drafts)add('draft-'+i.id,get('assets',i.asset_id),get('orders',i.order_id),i,i.payload.inspection_date,kinds[i.kind]);
+ for(const o of active('orders')){
+  if(['planned','in_progress'].includes(o.status)&&!linked.has(o.id))add('order-'+o.id,null,o,null,o.scheduled_on,'Auftrag');
+ }
+ // A draft does not supersede a deadline until the inspection is finalized.
+ for(const i of dueList())add('due-'+i.id,get('assets',i.asset_id),null,null,i.next_due_on,'Prüffrist',true);
+ for(const a of active('assets'))if(!seen.has(a.id))add('asset-'+a.id,a,null,null,null,'Ohne Prüfung');
+ return rows;
+}
+function setupStep(){
+ if(!active('clients').length)return ['clients','Kunden anlegen','Lege zuerst den Auftraggeber an. Danach kannst du seine Container und Prüfaufträge zuordnen.'];
+ if(!active('assets').length)return ['assets','Container erfassen','Übernimm die Containernummer und ordne den Container einem Kunden zu.'];
+ if(!active('templates').some(t=>t.approved_at&&active('assets').some(a=>a.asset_type===t.asset_type)))return ['templates','Prüfvorlage erstellen','Hinterlege die Prüfpunkte für die Bauart. Vor dem Einsatz ist eine fachliche Freigabe erforderlich.'];
+}
+const tool=(a,t,i)=>`<button data-action="${a}" title="${t}" aria-label="${t}">${icon(i)}</button>`;
+const stateTag=r=>`<span class="status ${r.state}">${icon(r.state)}${r.label}</span>`;
+const kv=(k,v)=>v?`<div class="kv"><dt>${k}</dt><dd>${esc(v)}</dd></div>`:'';
+function planCard(r){
+ const a=r.asset,o=r.order,heading=a?'Containerakte':'Prüfauftrag';
+ const action=r.draft?btn('inspect','Weiterbearbeiten','next','dark',r.draft.id):a?btn('start','Prüfung starten','play','dark',a.id):btn('orderStart','Prüfung starten','play','dark',o.id);
+ const expand=a?btn('detail','Zur Containerakte','expand','wide',a.id):btn('edit','Auftrag bearbeiten','','wide','orders',o.id);
+ const dueDraft=!r.draft&&db.inspections.find(i=>i.status==='draft'&&(r.due?i.asset_id===a.id:o&&i.order_id===o.id));
+ const fig=a?`<button class="figure" data-action="detail" data-id="${esc(a.id)}" aria-label="Containerakte öffnen">${drawing(a)}</button>`:'';
+ return `<div class="title"><h2 id="record-title">${heading}</h2><button class="expand" data-action="expandRecord" aria-label="Ansicht vergrößern">${icon('expand')}</button><button class="close" data-action="close" aria-label="Schließen">${icon('close')}</button></div>
+ ${fig}<div class="details"><div class="ident"><b class="code">${esc(r.num)}</b>${stateTag(r)}</div>
+ <p>${esc(join(r.type,a?.volume_m3?Number(a.volume_m3).toLocaleString('de-DE')+' m³':''))}</p>
+ <dl>${kv('Kunde',r.client)}${kv('Standort',r.location)}${kv('Seriennr.',a?.serial_number)}${kv('Baujahr',a?.year_built)}${a?kv('Auftrag',o?.order_number):''}${kv(r.due?'Prüffrist':r.draft?'Prüfdatum':'Termin',r.when?date(r.when):'Ohne Termin')}${r.draft?kv('Prüfanlass',r.kind):''}</dl>
+ ${dueDraft?'<p class="note">Ein Prüfentwurf ist bereits offen.</p>'+btn('inspect','Weiterbearbeiten','next','dark',dueDraft.id):action}${expand}</div>`;
+}
+function planLine(r){
+ const detail=r.kind==='Wiederkehrende Prüfung'?'Wiederkehrend':r.kind;
+ const short=r.asset?({abroll:'Abroll',absetz:'Absetz',presse:'Presse'})[r.asset.asset_type]:'Auftrag';
+ return `<button class="task" data-action="row" data-id="${esc(r.id)}" aria-pressed="${r.id===plan.selected}">
+ <span data-short="${esc(short)}"><b class="code">${esc(r.num)}</b><small>${esc(r.type)}</small></span>
+ <span><b>${esc(r.client)}</b><small>${esc(r.location||'–')}</small></span>
+ <span><b class="deadline ${r.late?'late':r.now?'today':''}">${r.when?date(r.when):'Ohne Termin'}</b><small>${esc(detail)}</small></span><span>${stateTag(r)}</span></button>`;
+}
+function planBody(){
+ const data=planRows(),n=7;
+ const filters={all:['Alle',data],late:['Überfällig',data.filter(r=>r.late)],today:['Heute',data.filter(r=>r.now)],work:['In Arbeit',data.filter(r=>r.work)]};
+ const tabs=Object.entries(filters).map(([k,[label,items]])=>`<button data-action="filter" data-id="${k}" data-val="${k}" class="tab ${k===plan.filter?'active':''}" aria-pressed="${k===plan.filter}">${label}<span>${items.length}</span></button>`).join('');
+ const query=plan.query.trim().toLocaleLowerCase('de');
+ const items=filters[plan.filter][1].filter(r=>join(r.num,r.type,r.client,r.location,r.order?.order_number,r.asset?.serial_number,r.label,r.kind,date(r.when)).toLocaleLowerCase('de').includes(query));
+ items.sort((a,b)=>a.when&&b.when?a.when.localeCompare(b.when)*(plan.descending?-1:1):Number(!a.when)-Number(!b.when));
+ const max=Math.ceil(items.length/n);
+ plan.index=Math.max(0,Math.min(max-1,plan.index));
+ const start=plan.index*n,visible=items.slice(start,start+n);
+ const selected=visible.find(r=>r.id===plan.selected)||visible[0];
+ plan.selected=selected?.id;
+ const step=setupStep();
+ const setup=step?`<div class="setup"><div><h3>${step[1]}</h3><p>${step[2]}</p></div>${btn('edit',step[1],'plus','dark',step[0])}</div>`:'';
+ const list=visible.length?`<div class="headers"><span>Container / Auftrag</span><span>Kunde / Standort</span><span>Termin</span><span>Status</span></div>${visible.map(planLine).join('')}`:data.length?empty('search','Keine passenden Einträge','Versuche einen anderen Filter oder Suchbegriff.',btn('resetPlan','Alle anzeigen')):step?'':empty('orders','Keine offenen Termine','Hier erscheinen Prüfaufträge, Entwürfe und anstehende Prüffristen.',btn('edit','Auftrag anlegen','plus','','orders'));
+ const pBtn=(i,body,label)=>`<button class="pageBtn ${plan.index===i?'active':''}" data-action="page" data-id="${i}" aria-label="${label}" ${i<0||i>=max?'disabled':''}>${body}</button>`;
+ const first=Math.max(0,Math.min(max-3,plan.index-1));
+ const pages=max>1?pBtn(plan.index-1,icon('left'),'Vorherige Seite')+Array.from({length:Math.min(3,max)},(_,i)=>pBtn(first+i,first+i+1,'Seite '+(first+i+1))).join('')+pBtn(plan.index+1,icon('right'),'Nächste Seite'):'';
+ const record=selected?planCard(selected):`<div class="title"><h2>Containerakte</h2></div><div class="figure">${drawing({asset_type:'abroll',container_number:'ABBATE'})}</div><div class="details"><p>${data.length?'Wähle einen Eintrag im Prüfplan.':'Nach der Auswahl im Prüfplan siehst du hier Standort, Prüfdatum und Stammdaten.'}</p></div>`;
+ return `<div class="layout ${!data.length?'unpopulated':''}"><section class="sheet"><div class="tools"><div id="tabs">${tabs}</div><div class="buttons">${tool('searchPlan','Suchen','search')}${tool('sortPlan',plan.descending?'Früheste zuerst':'Späteste zuerst',plan.descending?'asc':'sort')}</div></div>
+ <div id="searchBox" ${plan.search?'':'hidden'}><input id="planSearch" type="search" value="${esc(plan.query)}" placeholder="Nummer, Kunde oder Standort suchen" aria-label="Prüfplan durchsuchen"></div>
+ ${setup}<div id="list">${list}</div><div class="pager" ${!items.length?'hidden':''}><span>${start+1}–${start+visible.length} von ${items.length}</span><div class="buttons">${pages}</div></div></section>
+ <section class="sheet" id="record" aria-label="${selected&&!selected.asset?'Prüfauftrag':'Containerakte'}">${record}</section></div>`;
+}
+function dashboard(){
+ return `<div id="plan">${planBody()}</div><footer>${btn('nav','Alle Prüffristen','orders','flat','due')}${btn('nav','Prüfberichte','reports','flat','reports')}</footer>`;
+}
+function updatePlan(focus){
+ shell.querySelector('#plan').innerHTML=planBody();
+ if(focus)shell.querySelector(focus)?.focus({preventScroll:true});
+}
+function showRecord(){
+ const record=shell.querySelector('#record');
+ dialog.innerHTML='<div class="recordView"></div><div class="error" role="alert"></div>';
+ dialog.querySelector('.recordView').append(record);
+ dialog.setAttribute('aria-labelledby','record-title');
+ dialog.showModal();
 }
 function dueRow(i){return item(inspectTitle(i),join('Fällig am '+date(i.next_due_on),i.report_number),startBtn(i.asset_id),i.next_due_on<today()?tag('Überfällig','red'):'')}
 function masterRow(t,x){
@@ -167,13 +323,23 @@ function draw(){
  if(!me)return;
  const detail=page==='detail',edit=page==='inspect',obj=detail?get('assets',current):edit?get('inspections',current):null;
  if((edit||detail)&&!obj){page='home';return draw()}
- const title=page==='home'?'Containerprüfungen':edit?inspectTitle(obj):detail?'Container '+obj.container_number:labels[page]||'Prüffristen';
- const actions=edit?btn('nav','Alle Prüfungen','back','','inspections'):detail?btn('nav','Bestand','back','','assets')+startBtn(obj.id):titles[page]?btn('edit',titles[page]+' anlegen','plus','primary',page):startBtn();
- const tab=edit?'inspections':detail||page==='due'?'assets':page;
- shell.innerHTML=`<aside><div class="brand">Abbate<b>.</b><small>Prüfservice</small></div><span class="kicker">Arbeitsbereich</span><nav aria-label="Prüfservice">${Object.entries(labels).map(([k,t])=>`<button data-action="nav" data-id="${k}" ${tab===k?'aria-current="page"':''}>${icon(k)}${t}</button>`).join('')}</nav><footer><div class="person"><span class="avatar">${esc(me.name?.slice(0,1)||'A')}</span><div>${esc(me.name)}<small>Administration</small></div></div>${btn('logout','Abmelden','exit')}</footer></aside>
- <main class="work"><header><nav class="switch" aria-label="Arbeitsbereich"><a href="./verwaltung.html">Schulungsverwaltung</a><span aria-current="page">Containerprüfungen</span></nav><div class="actions">${btn('refresh','Aktualisieren','sync','flat refresh')}${btn('logout','Abmelden','exit','flat mobile')}</div></header>
- <div class="top"><div><span class="kicker">Abbate Prüfservice</span><h1>${esc(title)}</h1>${page==='home'?'<p>Bestand, Prüfungen und Berichte an einem Ort.</p>':''}</div><div class="actions">${actions}</div></div>
- ${page==='home'?dashboard():detail?assetFile(obj):edit?inspection(obj):list()}</main>`;
+ const title=edit?inspectTitle(obj):detail?'Container '+obj.container_number:labels[page]||'Prüffristen';
+ const actions=edit?btn('nav','Alle Prüfungen','back','','inspections'):detail?btn('nav','Bestand','back','','assets')+startBtn(obj.id):titles[page]?btn('edit',titles[page]+' anlegen','plus','primary',page):btn('start','Neue Prüfung','plus','primary');
+ const tab=edit?'inspections':detail?'assets':page;
+ const count=findings().filter(x=>!x.reviewed&&!x.repairs.length).length;
+ const navButton=k=>`<button class="navItem" aria-label="${labels[k]}" data-action="nav" data-id="${k}" ${tab===k?'aria-current="page"':''}>${icon(k)}${k==='defects'?'Mängel':k==='assets'?'Container':k==='clients'?'Kunden':labels[k]}${k==='defects'&&count?`<em title="Ohne Reparatur">${count}</em>`:''}</button>`;
+ const initials=String(me.name||'A').trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase();
+ const displayDate=new Date().toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ shell.innerHTML=`<header>
+ <div class="brand"><img src="./assets/logo-abbate.png" alt=""><b>ABBATE</b><span>Prüfservice</span></div>
+ <nav class="space" aria-label="Arbeitsbereich"><a href="./verwaltung.html">Schulungsverwaltung</a><strong aria-current="page">Containerprüfungen</strong></nav>
+ <div class="account">${tool('refresh','Aktualisieren','sync')}<span class="avatar" title="${esc(me.name)}">${esc(initials)}</span>${tool('logout','Abmelden','exit')}</div>
+ </header><div id="frame"><aside><nav aria-label="Prüfservice"><div class="caption">Prüfservice</div>
+ ${['home','orders','inspections','due','defects','reports'].map(navButton).join('')}
+ <div class="caption">Verwaltung</div>${['assets','clients','templates'].map(navButton).join('')}</nav>
+ <div class="help"><b>${esc(me.name)}</b><small>Administration</small></div></aside>
+ <main class="work"><div class="headline ${page==='home'?'':'sub'}"><div><div class="date">${esc(displayDate)}</div><h1>${esc(title)}</h1></div><div class="actions">${actions}</div></div>
+ ${page==='home'?dashboard():detail?assetFile(obj):edit?inspection(obj):list()}</main></div>`;
  const nav=shell.querySelector('aside nav'),selected=nav.querySelector('[aria-current]');
  if(selected)nav.scrollLeft=Math.max(0,selected.offsetLeft-30);
 }
@@ -192,11 +358,18 @@ const checkBox=(n,label,yes=false,attrs='')=>`<label class="check"><input type="
 const grid=s=>`<div class="grid">${s}</div>`;
 const block=(title,body)=>`<div class="block full"><h3>${esc(title)}</h3>${body}</div>`;
 function modal(title,body,save,fn){
+ dialog.setAttribute('aria-labelledby','modal-title');
  submitModal=fn;editDirty=false;toast.hidden=true;
  dialog.innerHTML=`<form autocomplete="off"><div class="top"><h2 id="modal-title">${esc(title)}</h2>${btn('close','Schließen','close','flat')}</div>${body}<div class="error" role="alert"></div><div class="actions">${btn('close','Abbrechen')}<button class="btn primary" type="submit">${esc(save)}</button></div></form>`;
  dialog.showModal();
 }
-function closeModal(){editDirty=false;submitModal=null;dialog.close();dialog.replaceChildren()}
+function closeModal(){
+ const card=dialog.querySelector('.recordView #record');
+ if(card){
+  shell.querySelector('.layout')?.append(card);
+  dialog.setAttribute('aria-labelledby','modal-title');
+ }
+ editDirty=false;submitModal=null;dialog.close();dialog.replaceChildren()}
 const key=()=>crypto.randomUUID().slice(0,12);
 function point(p={}){
  return `<div class="block" data-point="${esc(p.key||'P-'+key())}">${grid(field('point','Prüfpunkt',p.label,'text','required maxlength="300"')+field('section','Bereich',p.section,'text','maxlength="120"')+checkBox('mandatory','Erforderlicher Prüfpunkt',p.required!==false)+btn('drop','Entfernen','close','flat danger'))}</div>`;
@@ -405,6 +578,7 @@ function appendBlock(sel,html){
 async function action({action:a,id,extra},button){
  const i=page==='inspect'?get('inspections',current):null;
  if(i&&['drop','measure','defect'].includes(a))shell.querySelector('#inspection').elements.confirmed.checked=false;
+ if(dialog.querySelector('.recordView')&&a!=='close')closeModal();
  switch(a){
   case 'nav':return go(id);
   case 'detail':case 'inspect':return go(a,id);
@@ -449,7 +623,31 @@ async function action({action:a,id,extra},button){
 }
 document.addEventListener('click',event=>{
  const button=event.target.closest('button[data-action]');
- if(button&&!button.disabled)run(()=>action(button.dataset,button));
+ if(!button||button.disabled||locked)return;
+ const {action:a,id}=button.dataset;
+ if(page==='home'&&me){
+  switch(a){
+   case 'row':
+    plan.selected=id;updatePlan('.task[aria-pressed=true]');
+    if(matchMedia('(max-width:976px)').matches)showRecord();
+    return;
+   case 'expandRecord':return showRecord();
+   case 'searchPlan':
+    plan.search=!plan.search;
+    if(!plan.search){plan.query='';plan.index=0}
+    return updatePlan(plan.search?'#planSearch':'[data-action=searchPlan]');
+   case 'resetPlan':
+    Object.assign(plan,{query:'',index:0,search:false,filter:'all'});return updatePlan('.tab.active');
+   case 'filter':
+    plan.filter=id;plan.index=0;return updatePlan('.tab.active');
+   case 'sortPlan':
+    plan.descending=!plan.descending;plan.index=0;return updatePlan('[data-action=sortPlan]');
+   case 'page':
+    plan.index=Number(id);updatePlan('.pageBtn.active');
+    shell.querySelector('.tools').scrollIntoView({block:'nearest'});return;
+  }
+ }
+ run(()=>action(button.dataset,button));
 });
 dialog.addEventListener('submit',e=>{
  e.preventDefault();const form=e.target;
@@ -463,7 +661,12 @@ dialog.addEventListener('change',e=>{
 });
 shell.addEventListener('submit',event=>event.preventDefault());
 shell.addEventListener('input',e=>{
- if(e.target.id==='search'){
+ if(e.target.id==='planSearch'){
+  plan.query=e.target.value;plan.index=0;
+  const template=document.createElement('template');
+  template.innerHTML=planBody();
+  for(const s of ['#list','.pager','#record'])shell.querySelector(s).replaceWith(template.content.querySelector(s));
+ }else if(e.target.id==='search'){
   const q=e.target.value.toLocaleLowerCase('de').trim();let count=0;
   for(const row of shell.querySelectorAll('#rows>.item')){row.hidden=!row.textContent.toLocaleLowerCase('de').includes(q);if(!row.hidden)count++}
   shell.querySelector('#none').hidden=!!count;
