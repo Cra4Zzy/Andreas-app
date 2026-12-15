@@ -24,7 +24,10 @@
   const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format(new Date());
   const dateOK=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'')&&!isNaN(Date.parse(v+'T12:00:00Z'))&&new Date(v+'T12:00:00Z').toISOString().slice(0,10)===v;
   function prepare(person,values,asOf=today()){
-    if(!person||person.role!=='learner'||!person.id||!String(person.name||'').trim())throw Error('Bitte ein Teilnehmerkonto auswählen.');
+    if(!person||person.role!=='learner'||!person.id||!String(person.name||'').trim())throw Error('Bitte einen Teilnehmer auswählen.');
+    // A manually entered contact address is confirmed for this delivery only;
+    // it does not represent an email-confirmed Auth account.
+    const hasAccount=person.hasAccount!==false&&person.registrationSource!=='manual';
     if(values.course===adr.course){
       if(values.proofType!=='adr'||!dateOK(values.completedAt)||values.completedAt>asOf)throw Error('Bitte das tatsächliche Unterweisungsdatum angeben.');
       const birthDate=person.birthDate??'';
@@ -33,7 +36,7 @@
       const accountEmail=String(person.email||'').trim();
       const email=values.notification==='email'&&values.recipientEmail!==undefined?String(values.recipientEmail).trim():accountEmail;
       if(values.notification==='email'&&(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))throw Error('Bitte eine gültige Empfänger-E-Mail-Adresse eingeben.');
-      return Object.freeze({student:person.id,name:person.name,email,alternateRecipient:values.notification==='email'&&email.toLowerCase()!==accountEmail.toLowerCase(),course:adr.course,label:adr.label,standard:adr.standard,completedAt:values.completedAt,notification:values.notification,field:null,title:adr.title,kind:'instruction',outcome:'attended',template:'adr',details:Object.freeze({birthDate}),theory:false,practice:false});
+      return Object.freeze({student:person.id,name:person.name,email,alternateRecipient:values.notification==='email'&&(!hasAccount||email.toLowerCase()!==accountEmail.toLowerCase()),course:adr.course,label:adr.label,standard:adr.standard,completedAt:values.completedAt,notification:values.notification,field:null,title:adr.title,kind:'instruction',outcome:'attended',template:'adr',details:Object.freeze({birthDate}),theory:false,practice:false});
     }
     const course=courses.find(c=>c.id===values.course)||(values.course==='brandschutzhelfer'?{id:'brandschutzhelfer',label:'Brandschutzhelfer',standard:templates.fire.standard}:null);
     const type=values.proofType||'theory';
@@ -50,7 +53,7 @@
     if(annual&&!field)throw Error('Bitte einen Fachbereich oder Zusatzausbildung Stufe 2 auswählen.');
     const accountEmail=String(person.email||'').trim();
     const email=values.notification==='email'&&values.recipientEmail!==undefined?String(values.recipientEmail).trim():accountEmail;
-    const alternateRecipient=values.notification==='email'&&email.toLowerCase()!==accountEmail.toLowerCase();
+    const alternateRecipient=values.notification==='email'&&(!hasAccount||email.toLowerCase()!==accountEmail.toLowerCase());
     if(values.notification==='email'&&(email.length>254||!/^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email)))throw Error('Bitte eine gültige Empfänger-E-Mail-Adresse eingeben.');
     if(template){
       const clean=(v,max,label)=>{const s=String(v||'').trim();if(!s||s.length>max||/[\x00-\x1f\x7f]/.test(s))throw Error(label+' bitte vollständig angeben.');return s;};

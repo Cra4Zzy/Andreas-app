@@ -21,7 +21,7 @@ test('mobile picker opens search, filters 200 accounts and closes after selectio
 });
 test('empty search and Escape preserve the selected participant',()=>{
  const s=setup();s.c.setPickerOpen(true);
- s.handlers.input({target:{id:'account-search',value:'no match'}});assert.match(s.nodes['#account-list'].innerHTML,/Keine passenden Konten/);
+ s.handlers.input({target:{id:'account-search',value:'no match'}});assert.match(s.nodes['#account-list'].innerHTML,/Keine passenden Teilnehmer/);
  let prevented=false;s.handlers.keydown({key:'Escape',target:{closest:()=>true},preventDefault(){prevented=true}});
  assert.ok(prevented);assert.equal(s.c.selected,'p0');assert.equal(s.nodes['#account-picker-toggle'].attrs['aria-expanded'],'false');
 });
@@ -65,7 +65,7 @@ test('participant type filter and company text search compose without changing a
  s.handlers.input({target:{id:'account-search',value:'wlc'}});
  assert.match(s.nodes['#account-list'].innerHTML,/data-person="p7"/);
  s.handlers.input({target:{id:'account-search',value:'Jobcenter'}});
- assert.match(s.nodes['#account-list'].innerHTML,/Keine passenden Konten/);
+ assert.match(s.nodes['#account-list'].innerHTML,/Keine passenden Teilnehmer/);
  s.handlers.change({target:{id:'account-origin-filter',value:'agency'}});
  assert.equal(s.detailId(),'p9');assert.match(s.nodes['#account-list'].innerHTML,/data-person="p9"/);
  assert.equal(students[7].access,'active');

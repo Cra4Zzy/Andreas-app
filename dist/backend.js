@@ -25,7 +25,10 @@
    role:membership.role,name:profile?.display_name||'Teilnehmer',email:profile?.email||'',company:profile?.company||'',birthDate:profile?.birth_date||'',participantOrigin:profile?.participant_origin||(profile?.company?.trim()?'company':'unassigned'),
    access:membership.access_status,until:membership.access_until,registeredAt:profile?.registered_at,
    payment:membership.payment_status||'open',paymentReportedAt:membership.payment_reported_at||null,
-   paymentConfirmedAt:membership.payment_confirmed_at||null});
+   paymentConfirmedAt:membership.payment_confirmed_at||null,
+   registrationSource:membership.registration_source||'registered',
+   hasAccount:membership.registration_source!=='manual'&&membership.auth_user_id!==null,
+   createdBy:membership.created_by||null,createdAt:profile?.registered_at||null});
  let me=null;
  // Non-admin accounts are signed out after five minutes of real inactivity.
  // Keep the deadline across navigation and scope it to the actual auth session.
@@ -135,6 +138,38 @@
      completions:records.data.map(r=>({id:r.id,student:r.participant_id,title:r.abbate_courses?.title||'Schulung',
        kind:r.kind==='refresher'?'instruction':r.kind,outcome:r.outcome,completedAt:r.completed_at,reference:r.reference,revokedAt:r.revoked_at}))};
  }
+ async function createParticipant(input={}){
+   if(!me?.id||!me?.school||me.role!=='admin'||me.access!=='active')throw Error('Administrator access required');
+   const invalid=text=>{const error=new Error(text);error.code='PARTICIPANT_INPUT';return error;};
+   const text=value=>typeof value==='string'?value.trim().replace(/\s+/g,' '):'';
+   const firstName=text(input.firstName),lastName=text(input.lastName);
+   if(!firstName||!lastName||[input.firstName,input.lastName].some(value=>/[\x00-\x1f\x7f]/.test(value))||`${firstName} ${lastName}`.length>120)
+     throw invalid('Bitte Vor- und Nachnamen eingeben (zusammen maximal 120 Zeichen).');
+   const birthDate=typeof input.birthDate==='string'?input.birthDate.trim():'';
+   if(birthDate){
+     const parsed=new Date(birthDate+'T12:00:00Z');
+     if(!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)||!Number.isFinite(parsed.getTime())||parsed.toISOString().slice(0,10)!==birthDate||birthDate<'1900-01-01'||birthDate>globalThis.ABBATE_ACCOUNTS.today())
+       throw invalid('Bitte ein gültiges Geburtsdatum zwischen 1900 und heute eingeben oder das Feld freilassen.');
+   }
+   const email=typeof input.email==='string'?input.email.trim():'';
+   if(email&&(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||/[\x00-\x1f\x7f]/.test(email)))
+     throw invalid('Bitte eine gültige E-Mail-Adresse eingeben oder das Feld freilassen.');
+   const origin=input.participantOrigin;
+   if(!['private','company','agency'].includes(origin))throw invalid('Bitte die Teilnahmeart auswählen.');
+   const company=origin==='private'?'':text(input.company);
+   if(origin!=='private'&&(!company||company.length>120||/[\x00-\x1f\x7f]/.test(input.company)))
+     throw invalid('Bitte den Namen der Firma oder Stelle eingeben (maximal 120 Zeichen).');
+   if(typeof input.requestId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.requestId))
+     throw invalid('Bitte das Teilnehmerformular erneut öffnen.');
+   const r=await client.rpc('abbate_create_manual_participant',{
+     p_school:me.school,p_request_id:input.requestId,p_first_name:firstName,p_last_name:lastName,
+     p_birth_date:birthDate||null,p_origin:origin,p_company:company||null,p_email:email||null
+   });
+   if(r.error?.code==='22023')throw invalid(r.error.message||'Bitte die Teilnehmerangaben prüfen.');
+   fail(r.error);
+   if(typeof r.data!=='string'||!/^[0-9a-f-]{36}$/i.test(r.data))throw Error('Participant creation returned no identifier');
+   return {id:r.data};
+ }
  async function setRole(id,role){
    if(!me||me.role!=='admin')throw Error('Administrator access required');
    if(!id||id===me.id||!['admin','learner'].includes(role))
@@ -233,6 +268,7 @@
  async function examDetail(id){const r=await client.from('abbate_exam_attempts').select(examFields+',details').eq('id',id).eq('school_id',me.school).not('submitted_at','is',null).single();fail(r.error);return r.data;}
  function message(error){
    const text=String(error?.message||'');
+   if(error?.code==='PARTICIPANT_INPUT')return text;
    if(/invalid login|invalid_credentials/i.test(text))return 'E-Mail oder Passwort stimmt nicht.';
    if(/email not confirmed/i.test(text))return 'Bitte bestätige zuerst deine E-Mail-Adresse.';
    if(/email.*not authorized|email_address_not_authorized/i.test(text))return 'Der E-Mail-Versand wird noch eingerichtet. Bitte wende dich an die Fahrschule.';
@@ -260,7 +296,7 @@
    if(/sign in again/i.test(text))return 'Bitte melde dich zur Bestätigung erneut an.';
    return 'Die Anfrage konnte nicht abgeschlossen werden. Bitte neu laden oder die Fahrschule kontaktieren.';
  }
- globalThis.ABBATE_BACKEND={client,identity,state,setRole,setAccess,setPayment,setCompany,setName,termsAccepted,acceptTerms,addCompletion,updateRecord,deleteAccount,loadPractice,savePractice,listExams,openExam,startExam,submitExam,cancelExam,reviewExam,examDetail,setParticipantOrigin,setBirthDate,message,
+ globalThis.ABBATE_BACKEND={client,identity,state,createParticipant,setRole,setAccess,setPayment,setCompany,setName,termsAccepted,acceptTerms,addCompletion,updateRecord,deleteAccount,loadPractice,savePractice,listExams,openExam,startExam,submitExam,cancelExam,reviewExam,examDetail,setParticipantOrigin,setBirthDate,message,
    isStaff:p=>!!p&&['admin','trainer'].includes(p.role)&&p.access==='active'&&(!p.until||p.until>=globalThis.ABBATE_ACCOUNTS.today()),
    get idleExpired(){return idleExpired;},get me(){return me;}};
 })();

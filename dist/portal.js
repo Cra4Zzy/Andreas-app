@@ -111,8 +111,8 @@
   function notice(text){document.querySelector('#portal-status').textContent=text;}
   const uuid=()=>globalThis.crypto?.randomUUID?.()||'local-'+Date.now().toString(36)+'-'+Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
   
-  function personStatus(person){return M.access(person)?'Aktiv':'Gesperrt';}
-  function badge(person){return `<span class="portal-badge ${M.access(person)?'active':person.access}">${safe(personStatus(person))}</span>`;}
+  function personStatus(person){return participantHasAccount(person)?(M.access(person)?'Aktiv':'Gesperrt'):'Ohne Lernkonto';}
+  function badge(person){return `<span class="portal-badge ${participantHasAccount(person)?(M.access(person)?'active':person.access):'without-account'}">${safe(personStatus(person))}</span>`;}
   function recordCard(r,editable=false){return `<article class="portal-record" data-record-id="${safe(r.id)}"><div class="portal-record-top"><span>${safe(M.kinds[r.kind])}</span><span class="portal-result ${r.outcome}">${r.outcome==='failed'?'×':'✓'} ${safe(M.outcomes[r.outcome])}</span></div><h3>${safe(r.title)}</h3><dl><div><dt>Durchgeführt am</dt><dd>${day(r.completedAt)}</dd></div><div><dt>Erfasst durch</dt><dd>Fahrschule Abbate</dd></div><div><dt>Referenz</dt><dd>${safe(r.reference)}</dd></div></dl>${certActions(r,editable)}${editable?`<label class="portal-result-edit">Ergebnis ändern<select data-result="${safe(r.id)}">${Object.entries(M.outcomes).filter(([value])=>r.kind!=='exam'||value!=='attended').map(([value,label])=>`<option value="${value}" ${r.outcome===value?'selected':''}>${safe(label)}</option>`).join('')}</select></label><button class="portal-text" data-revoke="${safe(r.id)}">Fehleintrag zurückziehen</button>`:''}</article>`;}
   let resendUntil=0,resendBusy=false;
   function resendControl(){return '<button type="button" class="secondary" data-resend-confirmation '+(resendBusy||Date.now()<resendUntil?'disabled':'')+'>Bestätigungs-E-Mail erneut senden</button><p class="portal-hint" data-resend-status role="status" aria-live="polite"></p>';}
@@ -355,16 +355,20 @@
   function matchesAccountStatus(p,key){
     if(p.id===state.me?.id)return false;
     if(key==='all')return true;
+    if(key==='manual')return p.registrationSource==='manual';
     if(p.role!=='learner')return false;
+    if(key.startsWith('payment:'))return (p.payment||'open')===key.slice(8);
+    if(!participantHasAccount(p))return false;
     if(key==='active')return M.access(p);
     if(key==='inactive')return !M.access(p);
     if(key==='expired')return p.access==='active'&&!M.access(p);
-    if(key.startsWith('payment:'))return (p.payment||'open')===key.slice(8);
     return p.access===key;
   }
-  function people(){return state.students.filter(p=>matchesAccountStatus(p,filter)&&(originFilter==='all'||(p.role==='learner'&&(p.participantOrigin||'unassigned')===originFilter))&&(p.name+' '+p.email+' '+(p.role==='learner'?originSearchText(p):'')).toLocaleLowerCase('de-DE').includes(search.trim().toLocaleLowerCase('de-DE')));}
+  function participantHasAccount(p){return !!p&&p.hasAccount!==false&&p.registrationSource!=='manual';}
+  function participantSourceBadge(p){return p?.registrationSource==='manual'?'<span class="participant-source-badge">Selbst eingetragen</span>':'';}
+  function people(){return state.students.filter(p=>matchesAccountStatus(p,filter)&&(originFilter==='all'||(p.role==='learner'&&(p.participantOrigin||'unassigned')===originFilter))&&(p.name+' '+p.email+' '+(p.role==='learner'?originSearchText(p):'')+(p.registrationSource==='manual'?' Selbst eingetragen manuell':'')).toLocaleLowerCase('de-DE').includes(search.trim().toLocaleLowerCase('de-DE')));}
   function accountStats(){
-    return [['all','Konten'],['active','Aktiv'],['inactive','Gesperrt']].map(([key,label])=>`<button type="button" data-account-stat="${key}" aria-pressed="${filter===key}" aria-controls="account-list"><span>${label}</span><strong>${state.students.filter(p=>matchesAccountStatus(p,key)).length}</strong></button>`).join('');
+    return [['all','Teilnehmer'],['active','Aktiv'],['inactive','Gesperrt'],['manual','Selbst eingetragen']].map(([key,label])=>`<button type="button" data-account-stat="${key}" aria-pressed="${filter===key}" aria-controls="account-list"><span>${label}</span><strong>${state.students.filter(p=>matchesAccountStatus(p,key)).length}</strong></button>`).join('');
   }
   function syncAccountStats(){
     root.querySelectorAll('[data-account-stat]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.accountStat===filter)));
@@ -383,10 +387,10 @@
     setPickerOpen(true);
     root.querySelector('#account-picker')?.scrollIntoView?.({block:'nearest',behavior:'smooth'});
   }
-  function peopleList(){return people().map(p=>`<button class="portal-person ${selected===p.id?'selected':''}" data-person="${safe(p.id)}" aria-pressed="${selected===p.id}"><span class="portal-person-name">${safe(p.name)}${p.role==='learner'?'<small class="abbate-person-company">'+safe(originDisplay(p))+'</small>':''}<small>${safe(p.email)}</small></span><span><small>${p.role==='admin'?'Administrator':p.role==='trainer'?'Ausbilder':'Teilnehmer'}</small>${badge(p)}${p.role==='learner'?paymentBadge(p):''}</span></button>`).join('')||'<p class="portal-hint">Keine passenden Konten.</p>';}
+  function peopleList(){return people().map(p=>`<button class="portal-person ${selected===p.id?'selected':''}" data-person="${safe(p.id)}" aria-pressed="${selected===p.id}"><span class="portal-person-name">${safe(p.name)}${p.role==='learner'?'<small class="abbate-person-company">'+safe(originDisplay(p))+'</small>':''}<small>${safe(p.email||(!participantHasAccount(p)?'Ohne E-Mail-Adresse':''))}</small></span><span><small>${p.role==='admin'?'Administrator':p.role==='trainer'?'Ausbilder':'Teilnehmer'}</small>${participantSourceBadge(p)}${badge(p)}${p.role==='learner'?paymentBadge(p):''}</span></button>`).join('')||'<p class="portal-hint">Keine passenden Teilnehmer.</p>';}
   function pickerLabel(){
     const person=state.students.find(p=>p.id===selected);
-    return `<span><small>Teilnehmer auswählen</small><strong>${safe(person?.name||'Konto suchen')}</strong>${person?.role==='learner'?'<span class="abbate-picker-company">'+safe(originDisplay(person))+'</span>':''}<span class="portal-picker-email">${safe(person?.email||'Name oder E-Mail')}</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+    return `<span><small>Teilnehmer auswählen</small><strong>${safe(person?.name||'Teilnehmer suchen')}</strong>${person?.role==='learner'?'<span class="abbate-picker-company">'+safe(originDisplay(person))+'</span>':''}${participantSourceBadge(person)}<span class="portal-picker-email">${safe(person?.email||(person&&!participantHasAccount(person)?'Ohne E-Mail-Adresse':'Name oder E-Mail'))}</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
   }
   function setPickerOpen(open,focus=false){
     const picker=document.querySelector('#account-picker');
@@ -399,8 +403,8 @@
   const adminCopy=(desktop,mobile)=>`<span class="portal-desktop-copy">${desktop}</span><span class="portal-mobile-copy">${mobile}</span>`;
   const adminDisclosure=(id,title,hint)=>`<button type="button" class="portal-admin-disclosure" data-admin-disclosure="${id}" aria-controls="${id}" aria-expanded="false"><span><strong>${title}</strong><small>${hint}</small></span><span class="portal-disclosure-mark" aria-hidden="true">+</span></button>`;
   function detail(){
-    const p=state.students.find(p=>p.id===selected);if(!p)return '<section class="portal-panel"><h2>Konto auswählen</h2><p>Wähle einen Teilnehmer über die Kontenauswahl aus. Neue Registrierungen erscheinen hier nach dem Aktualisieren.</p></section>';
-    const rolePanel=canManageRoles()&&p.id!==state.me.id?`<section class="portal-panel portal-role-panel">
+    const p=state.students.find(p=>p.id===selected);if(!p)return '<section class="portal-panel"><h2>Teilnehmer auswählen</h2><p>Wähle einen Teilnehmer aus der Liste aus oder füge einen neuen Teilnehmer hinzu.</p></section>';
+    const rolePanel=canManageRoles()&&p.id!==state.me.id&&participantHasAccount(p)?`<section class="portal-panel portal-role-panel">
        ${adminDisclosure('account-role-options','Weitere Kontoeinstellungen','Administratorrechte verwalten')}
        <div id="account-role-options" class="portal-disclosure-content">
        <h3>Administratorrechte</h3>
@@ -416,7 +420,7 @@
        </form></div></section>`:''; // injected below in native template
     if(p.role!=='learner')return `<section class="portal-account-heading"><div><span class="portal-eyebrow">Mitarbeiterkonto</span><h2>${safe(p.name)}</h2><p>${safe(p.email)}</p></div>${badge(p)}</section>`+rolePanel;
     const records=M.recordsFor(state,p.id);
-    return `<section class="portal-account-heading"><div class="admin-avatar" aria-hidden="true">${safe(p.name.split(/\s+/).map(n=>n[0]).slice(0,2).join(''))}</div><div class="admin-identity"><span class="portal-eyebrow">Teilnehmer</span><h2>${safe(p.name)}</h2><p class="abbate-account-company">${safe(originDisplay(p))}</p><p>${safe(p.email)}</p></div>${badge(p)}</section>${state.me.role==='admin'?`<section class="portal-panel abbate-admin-company"><details><summary>Namen bearbeiten</summary><form id="admin-name-form"><label>Vollständiger Vor- und Nachname<input name="fullName" type="text" maxlength="120" required autocomplete="off" value="${safe(p.name)}"></label><p class="portal-hint">Nur den tatsächlichen Namen der Person korrigieren. Bereits ausgestellte Zertifikate werden gesperrt und müssen mit dem korrigierten Namen neu ausgestellt werden.</p><button type="submit" class="secondary">Namen speichern</button><p role="alert" class="portal-error"></p></form></details></section>`:''}<section class="portal-panel abbate-admin-company" ${state.me.role!=='admin'?'hidden':''}><details><summary>Teilnahmeart bearbeiten</summary><form id="admin-company-form">${participantOriginFields(p)}<button type="submit" class="secondary">Angaben speichern</button><p role="alert" class="portal-error"></p></form></details></section>${state.me.role==='admin'?`<section class="portal-panel abbate-admin-company"><details><summary>Geburtsdatum bearbeiten${p.birthDate?' · '+safe(p.birthDate.split('-').reverse().join('.')):''}</summary><form id="admin-birth-date-form">${birthDateField(p.birthDate||'')}<p class="portal-hint">Bei einer Korrektur werden betroffene ADR-Nachweise gesperrt und können neu ausgestellt werden.</p><button class="secondary" type="submit">Geburtsdatum speichern</button><p class="portal-error" role="alert"></p></form></details></section>`:''}${paymentPanel(p,true)}<details class="portal-access-panel admin-section" ${state.me.role!=='admin'?'hidden':''}><summary><span class="admin-section-icon" aria-hidden="true">↗</span><span><strong>Lernzugang</strong><small>${M.access(p)?'Unbefristet aktiv':'Gesperrt'}</small></span><span class="admin-chevron" aria-hidden="true"></span></summary><div class="admin-section-body"><div><details class="portal-mobile-help"><summary>Wie funktionieren Zahlung und Zugang?</summary><ol><li><strong>Zahlung prüfen:</strong> Kontrolliere selbst, ob die Barzahlung oder Überweisung eingegangen ist. Die App verarbeitet keine Zahlungen.</li><li><strong>Direkter Zugang:</strong> Teilnehmer können nach bestätigter Registrierung ohne Ablaufdatum lernen und Prüfungen ablegen.</li><li><strong>Bei Bedarf sperren:</strong> Sperre den Zugang manuell, etwa bei einer offenen fälligen Zahlung. Alle vorhandenen Lernstände und Nachweise bleiben erhalten.</li></ol><p>Die Zahlungsbestätigung ist unabhängig vom Zugangsstatus.</p></details></div><form id="access-form"><div class="portal-actions">${M.access(p)?'<button class="secondary" name="intent" value="pause" type="submit">Zugang sperren</button>':'<button class="primary" name="intent" value="activate" type="submit">Zugang freigeben</button>'}</div><p role="alert" class="portal-error"></p></form></div></details>${certificatePanel(p)}${annualCertificatePanel(p)}${adrCertificatePanel(p)}<details class="portal-panel portal-entry admin-section"><summary><span class="admin-section-icon" aria-hidden="true">+</span><span><strong>Schulung / Prüfung erfassen</strong><small>Eintrag ohne Zertifikat</small></span><span class="admin-chevron" aria-hidden="true"></span></summary><div id="account-record-entry" class="admin-section-body"><form id="record-form" class="portal-record-form"><label class="portal-wide">${adminCopy('Bezeichnung','Was wurde durchgeführt?')}<input name="title" maxlength="200" required placeholder="z. B. Gabelstapler · Abschlussprüfung"></label><label>${adminCopy('Art','Art der Schulung oder Prüfung')}<select name="kind" id="record-kind" aria-label="Art"><option value="training">Schulung</option><option value="instruction">Unterweisung</option><option value="annual_instruction">Jährliche Unterweisung</option><option value="exam">Prüfung</option></select></label><label>Durchgeführt am<input name="completedAt" type="date" value="${M.today()}" max="${M.today()}" required></label><label>Ergebnis<select name="outcome" id="record-outcome" aria-label="Ergebnis"><option value="attended">Teilgenommen</option><option value="passed">Bestanden</option><option value="failed">Nicht bestanden</option></select></label><div class="portal-submit"><button class="primary" type="submit">Im Schulungspass speichern</button></div><p role="alert" class="portal-error portal-wide"></p></form></div></details><details class="portal-history portal-admin-history admin-section"><summary><span class="admin-section-icon" aria-hidden="true">≡</span><span><strong>Bisherige Einträge</strong><small>${records.length} ${records.length===1?'Eintrag':'Einträge'}</small></span><span class="admin-chevron" aria-hidden="true"></span></summary><div id="account-record-history" class="admin-section-body"><div class="portal-records">${records.map(r=>recordCard(r,true)).join('')||'<p>Noch keine durchgeführten Schulungen oder Prüfungen eingetragen.</p>'}</div></div></details>${rolePanel}<details class="portal-delete" ${state.me.role!=='admin'?'hidden':''}><summary>Konto endgültig löschen …</summary><p>Das Konto, der Lernfortschritt und alle Schulungs- und Prüfungseinträge werden unwiderruflich gelöscht. Pausieren erhält die Einträge.</p><button class="portal-danger" data-delete-open>Konto löschen</button></details><dialog id="delete-dialog" class="portal-dialog"><h2>Konto wirklich löschen?</h2><p>${safe(p.name)} und alle zugehörigen Einträge werden vom Server gelöscht.</p><label>Dein Admin-Passwort zur Bestätigung<input type="password" id="delete-password" required autocomplete="current-password"></label><p id="delete-error" role="alert" class="portal-error"></p><div class="portal-actions"><button class="secondary" data-delete-cancel>Abbrechen</button><button class="portal-danger" data-delete-confirm>Endgültig löschen</button></div></dialog>`;
+    return `<section class="portal-account-heading"><div class="admin-avatar" aria-hidden="true">${safe(p.name.split(/\s+/).map(n=>n[0]).slice(0,2).join(''))}</div><div class="admin-identity"><div class="admin-identity-meta"><span class="portal-eyebrow">Teilnehmer</span>${participantSourceBadge(p)}</div><h2>${safe(p.name)}</h2><p class="abbate-account-company">${safe(originDisplay(p))}</p><p>${safe(p.email||'Keine E-Mail hinterlegt')}</p></div>${badge(p)}</section>${state.me.role==='admin'?`<section class="portal-panel abbate-admin-company"><details><summary>Namen bearbeiten</summary><form id="admin-name-form"><label>Vollständiger Vor- und Nachname<input name="fullName" type="text" maxlength="120" required autocomplete="off" value="${safe(p.name)}"></label><p class="portal-hint">Nur den tatsächlichen Namen der Person korrigieren. Bereits ausgestellte Zertifikate werden gesperrt und müssen mit dem korrigierten Namen neu ausgestellt werden.</p><button type="submit" class="secondary">Namen speichern</button><p role="alert" class="portal-error"></p></form></details></section>`:''}<section class="portal-panel abbate-admin-company" ${state.me.role!=='admin'?'hidden':''}><details><summary>Teilnahmeart bearbeiten</summary><form id="admin-company-form">${participantOriginFields(p)}<button type="submit" class="secondary">Angaben speichern</button><p role="alert" class="portal-error"></p></form></details></section>${state.me.role==='admin'?`<section class="portal-panel abbate-admin-company"><details><summary>Geburtsdatum bearbeiten${p.birthDate?' · '+safe(p.birthDate.split('-').reverse().join('.')):''}</summary><form id="admin-birth-date-form">${birthDateField(p.birthDate||'')}<p class="portal-hint">Bei einer Korrektur werden betroffene ADR-Nachweise gesperrt und können neu ausgestellt werden.</p><button class="secondary" type="submit">Geburtsdatum speichern</button><p class="portal-error" role="alert"></p></form></details></section>`:''}${paymentPanel(p,true)}${participantHasAccount(p)?`<details class="portal-access-panel admin-section" ${state.me.role!=='admin'?'hidden':''}><summary><span class="admin-section-icon" aria-hidden="true">↗</span><span><strong>Lernzugang</strong><small>${M.access(p)?'Unbefristet aktiv':'Gesperrt'}</small></span><span class="admin-chevron" aria-hidden="true"></span></summary><div class="admin-section-body"><div><details class="portal-mobile-help"><summary>Wie funktionieren Zahlung und Zugang?</summary><ol><li><strong>Zahlung prüfen:</strong> Kontrolliere selbst, ob die Barzahlung oder Überweisung eingegangen ist. Die App verarbeitet keine Zahlungen.</li><li><strong>Direkter Zugang:</strong> Teilnehmer können nach bestätigter Registrierung ohne Ablaufdatum lernen und Prüfungen ablegen.</li><li><strong>Bei Bedarf sperren:</strong> Sperre den Zugang manuell, etwa bei einer offenen fälligen Zahlung. Alle vorhandenen Lernstände und Nachweise bleiben erhalten.</li></ol><p>Die Zahlungsbestätigung ist unabhängig vom Zugangsstatus.</p></details></div><form id="access-form"><div class="portal-actions">${M.access(p)?'<button class="secondary" name="intent" value="pause" type="submit">Zugang sperren</button>':'<button class="primary" name="intent" value="activate" type="submit">Zugang freigeben</button>'}</div><p role="alert" class="portal-error"></p></form></div></details>`:''}${certificatePanel(p)}${annualCertificatePanel(p)}${adrCertificatePanel(p)}<details class="portal-panel portal-entry admin-section"><summary><span class="admin-section-icon" aria-hidden="true">+</span><span><strong>Schulung / Prüfung erfassen</strong><small>Eintrag ohne Zertifikat</small></span><span class="admin-chevron" aria-hidden="true"></span></summary><div id="account-record-entry" class="admin-section-body"><form id="record-form" class="portal-record-form"><label class="portal-wide">${adminCopy('Bezeichnung','Was wurde durchgeführt?')}<input name="title" maxlength="200" required placeholder="z. B. Gabelstapler · Abschlussprüfung"></label><label>${adminCopy('Art','Art der Schulung oder Prüfung')}<select name="kind" id="record-kind" aria-label="Art"><option value="training">Schulung</option><option value="instruction">Unterweisung</option><option value="annual_instruction">Jährliche Unterweisung</option><option value="exam">Prüfung</option></select></label><label>Durchgeführt am<input name="completedAt" type="date" value="${M.today()}" max="${M.today()}" required></label><label>Ergebnis<select name="outcome" id="record-outcome" aria-label="Ergebnis"><option value="attended">Teilgenommen</option><option value="passed">Bestanden</option><option value="failed">Nicht bestanden</option></select></label><div class="portal-submit"><button class="primary" type="submit">${participantHasAccount(p)?'Im Schulungspass speichern':'Eintrag speichern'}</button></div><p role="alert" class="portal-error portal-wide"></p></form></div></details><details class="portal-history portal-admin-history admin-section"><summary><span class="admin-section-icon" aria-hidden="true">≡</span><span><strong>Bisherige Einträge</strong><small>${records.length} ${records.length===1?'Eintrag':'Einträge'}</small></span><span class="admin-chevron" aria-hidden="true"></span></summary><div id="account-record-history" class="admin-section-body"><div class="portal-records">${records.map(r=>recordCard(r,true)).join('')||'<p>Noch keine durchgeführten Schulungen oder Prüfungen eingetragen.</p>'}</div></div></details>${rolePanel}<details class="portal-delete" ${state.me.role!=='admin'?'hidden':''}><summary>${participantHasAccount(p)?'Konto endgültig löschen …':'Teilnehmer endgültig löschen …'}</summary><p>${participantHasAccount(p)?'Das Konto, der Lernfortschritt und alle Schulungs- und Prüfungseinträge werden unwiderruflich gelöscht. Pausieren erhält die Einträge.':'Der Teilnehmer und alle zugeordneten Schulungs- und Prüfungseinträge werden unwiderruflich gelöscht.'}</p><button class="portal-danger" data-delete-open>${participantHasAccount(p)?'Konto löschen':'Teilnehmer löschen'}</button></details><dialog id="delete-dialog" class="portal-dialog"><h2>${participantHasAccount(p)?'Konto wirklich löschen?':'Teilnehmer wirklich löschen?'}</h2><p>${safe(p.name)} und alle zugehörigen Einträge werden vom Server gelöscht.</p><label>Dein Admin-Passwort zur Bestätigung<input type="password" id="delete-password" required autocomplete="current-password"></label><p id="delete-error" role="alert" class="portal-error"></p><div class="portal-actions"><button class="secondary" data-delete-cancel>Abbrechen</button><button class="portal-danger" data-delete-confirm>Endgültig löschen</button></div></dialog>`;
   }
 
   let certificateDraft=null,certificatePreviewReady=false,previewSequence=0,certificatePreviewOwner=null;
@@ -808,11 +812,126 @@
       target.innerHTML=(r.details||[]).map((q,i)=>'<div class="portal-record"><strong>'+String(i+1)+'. '+safe(q.title)+'</strong><p>'+safe(q.context||'')+'</p><p>Antwort: '+safe(Number.isInteger(q.selected)?q.answers[q.selected]:'Nicht beantwortet')+'</p><p>Richtige Antwort laut Fragenkatalog: '+safe(q.answers[q.correct])+'</p><small>'+ (q.correct===q.selected?'Richtig':'Falsch / offen')+'</small></div>').join('')||'<p>Keine Antwortdetails vorhanden.</p>';
     }catch{target.textContent='Antworten konnten nicht geladen werden.';}finally{button.disabled=false;}
   }
+  function participantEntryData(values){
+    try{
+      const clean=value=>String(value||'').trim().replace(/\s+/g,' ');
+      const names=registrationNames({firstName:clean(values.firstName),lastName:clean(values.lastName)});
+      const email=String(values.email||'').trim();
+      if(email&&registrationEmailProblem(email))throw Error('Bitte eine gültige E-Mail-Adresse eingeben oder das optionale Feld leer lassen.');
+      const origin=participantOriginData(values);
+      return {firstName:names.first_name,lastName:names.last_name,
+        birthDate:values.birthDate?validBirthDate(values.birthDate):'',email,...origin};
+    }catch(error){error.code='invalid_participant_entry';throw error;}
+  }
+  function participantRequestId(){
+    if(globalThis.crypto?.randomUUID)return globalThis.crypto.randomUUID();
+    const bytes=globalThis.crypto.getRandomValues(new Uint8Array(16));
+    bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+    const hex=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+    return hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20);
+  }
+  function participantCreateDialog(){
+    if(state.me?.role!=='admin')return '';
+    return `<dialog id="participant-create-dialog" class="participant-create-dialog" aria-labelledby="participant-create-title" aria-describedby="participant-create-description">
+      <header class="participant-create-header"><div><span class="portal-eyebrow">Teilnehmerverwaltung</span><h2 id="participant-create-title">Teilnehmer hinzufügen</h2><p id="participant-create-description">Erfasse einen Teilnehmer für Schulungen und Nachweise. Eine eigene Registrierung ist dafür nicht erforderlich.</p></div><button class="participant-create-close" type="button" data-participant-create-close aria-label="Teilnehmerformular schließen">×</button></header>
+      <form id="participant-create-form" autocomplete="off">
+        <fieldset class="participant-create-fields" data-participant-fields><legend class="admin-sr-only">Teilnehmerdaten</legend>
+          <label>Vorname<input name="firstName" type="text" maxlength="120" autocomplete="off" data-lpignore="true" data-1p-ignore required></label>
+          <label>Nachname<input name="lastName" type="text" maxlength="120" autocomplete="off" data-lpignore="true" data-1p-ignore required></label>
+          <label>Geburtsdatum (optional)<input name="birthDate" type="date" min="1900-01-01" max="${M.today()}" autocomplete="off"></label>
+          <label>E-Mail-Adresse (optional)<input name="email" type="email" maxlength="254" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="participant-email-hint"><small id="participant-email-hint" class="portal-hint">Kontaktadresse, z. B. für den späteren Zertifikatsversand.</small></label>
+          ${participantOriginFields().replace('<legend>Wie nimmst du teil?</legend>','<legend>Teilnahmeart</legend>')}
+        </fieldset>
+        <div class="participant-create-note"><span class="participant-source-badge">Selbst eingetragen</span><p>So wird der Teilnehmer in der Verwaltung gekennzeichnet. Der Eintrag hat keinen eigenen Lernzugang.</p></div>
+        <p id="participant-create-error" class="portal-error" role="alert" tabindex="-1"></p>
+        <p class="participant-create-status" data-participant-create-status role="status" aria-live="polite"></p>
+        <footer class="participant-create-actions"><button class="secondary" type="button" data-participant-create-discard>Eingaben verwerfen</button><button class="primary" type="submit" data-participant-create-save>Teilnehmer speichern</button></footer>
+      </form>
+    </dialog>`;
+  }
+  let participantDialogTrigger=null;
+  function openParticipantCreate(trigger){
+    if(view!=='admin'||state?.me?.role!=='admin')return;
+    const dialog=root.querySelector('#participant-create-dialog'),form=dialog?.querySelector('#participant-create-form');
+    if(!dialog||!form||dialog.open)return;
+    participantDialogTrigger=trigger;
+    form.dataset.requestId ||= participantRequestId();
+    dialog.setAttribute('data-abbate-update-block','');
+    dialog.showModal();
+    (form.dataset.createdId?form.querySelector('[data-participant-create-save]'):form.querySelector('[name="firstName"]'))?.focus();
+  }
+  function closeParticipantCreate(discard=false){
+    const dialog=root.querySelector('#participant-create-dialog');
+    const form=dialog?.querySelector('#participant-create-form');
+    if(!dialog||!form||form.dataset.busy)return;
+    if(discard&&!form.dataset.createdId){
+      form.reset();syncParticipantOrigin(form);
+      delete form.dataset.requestId;
+      form.querySelector('#participant-create-error').textContent='';
+      form.querySelector('[data-participant-create-status]').textContent='';
+    }
+    dialog.close();
+  }
+  function wireParticipantCreate(){
+    const dialog=root.querySelector('#participant-create-dialog');if(!dialog)return;
+    dialog.addEventListener('cancel',event=>{if(dialog.querySelector('#participant-create-form')?.dataset.busy)event.preventDefault();});
+    dialog.addEventListener('close',()=>{
+      dialog.removeAttribute('data-abbate-update-block');
+      if(dialog.returnValue!=='created'&&participantDialogTrigger?.isConnected)participantDialogTrigger.focus({preventScroll:true});
+      participantDialogTrigger=null;
+    });
+  }
+  async function saveParticipantCreate(form){
+    if(form.dataset.busy)return;
+    const errorNode=form.querySelector('#participant-create-error'),status=form.querySelector('[data-participant-create-status]');
+    const fields=form.querySelector('[data-participant-fields]'),submit=form.querySelector('[data-participant-create-save]');
+    const dialog=form.closest('#participant-create-dialog');
+    errorNode.textContent='';status.textContent='';
+    try{
+      if(view!=='admin'||state?.me?.role!=='admin')throw Error('Administrator access required');
+      if(!form.reportValidity())return;
+      const entry=form.dataset.createdId?null:participantEntryData(Object.fromEntries(new FormData(form)));
+      form.dataset.requestId ||= participantRequestId();
+      form.dataset.busy='true';form.setAttribute('aria-busy','true');
+      fields.disabled=true;submit.disabled=true;
+      dialog.querySelectorAll('[data-participant-create-close],[data-participant-create-discard]').forEach(button=>button.disabled=true);
+      submit.textContent=form.dataset.createdId?'Wird geladen …':'Wird gespeichert …';
+      status.textContent=form.dataset.createdId?'Teilnehmer wird geladen …':'Teilnehmer wird gespeichert …';
+      if(!form.dataset.createdId){
+        const result=await B.createParticipant({...entry,requestId:form.dataset.requestId});
+        if(!result?.id)throw Error('Invalid participant response');
+        form.dataset.createdId=result.id;
+      }
+      // Remember a confirmed save separately: a failed list refresh must never
+      // turn a retry into a second participant or clear the entered details.
+      await load();
+      const id=form.dataset.createdId;
+      if(!state?.me||state.me.role!=='admin'||!state.students.some(p=>p.id===id))throw Error('Participant refresh failed');
+      selected=id;search='';filter='all';originFilter='all';
+      dialog.close('created');admin();
+      notice('Teilnehmer hinzugefügt und als „Selbst eingetragen“ gekennzeichnet.');
+      requestAnimationFrame(()=>root.querySelector('#account-detail')?.focus({preventScroll:true}));
+    }catch(error){
+      status.textContent='';
+      errorNode.textContent=form.dataset.createdId
+        ?'Der Teilnehmer ist gespeichert. Die Liste konnte gerade nicht aktualisiert werden. Bitte „Teilnehmer anzeigen“ erneut wählen.'
+        :error?.code==='invalid_participant_entry'?error.message:B.message(error);
+      errorNode.focus();
+    }finally{
+      delete form.dataset.busy;form.removeAttribute('aria-busy');
+      fields.disabled=!!form.dataset.createdId;submit.disabled=false;
+      submit.textContent=form.dataset.createdId?'Teilnehmer anzeigen':'Teilnehmer speichern';
+      dialog.querySelectorAll('[data-participant-create-close],[data-participant-create-discard]').forEach(button=>button.disabled=false);
+      const discard=form.querySelector('[data-participant-create-discard]');
+      if(discard)discard.textContent=form.dataset.createdId?'Schließen':'Eingaben verwerfen';
+    }
+  }
   function admin(){
     rememberPaymentOverview();
     certificatePreviewOwner=null;certificateDraft=null;certificatePreviewReady=false;previewSequence++;
     const workspace=state.me.role==='admin'?'<nav class="abbate-workspaces" aria-label="Arbeitsbereich"><span aria-current="page">Schulungsverwaltung</span><a href="./container.html">Containerprüfungen</a></nav>':'';
-    root.innerHTML=`${workspace}<section class="portal-admin-heading"><div><span class="portal-eyebrow">Abbate Lernraum</span><h1>Teilnehmerverwaltung</h1><p class="admin-sr-only">Schulungen und Prüfungsergebnisse</p></div><div class="admin-toolbar"><button type="button" class="secondary" data-refresh aria-label="Konten aktualisieren">Aktualisieren</button><button type="button" class="secondary admin-cert-overview-trigger" data-exam-overview-open aria-haspopup="dialog">Prüfungsergebnisse (${examError?'–':examRows.length})</button>${state.me.role==='admin'?'<button type="button" class="secondary admin-cert-overview-trigger" data-cert-overview-open aria-haspopup="dialog">Zertifikate &amp; Abschlüsse</button><button type="button" class="secondary admin-cert-overview-trigger" data-payment-overview-open aria-haspopup="dialog">Zahlungen</button>':''}<details class="admin-tools"><summary>Einstellungen</summary><div class="admin-tools-content">${signaturePanel()}<details class="portal-qr"><summary>QR-Code für alle Karten</summary><p>Der QR-Code führt zur Anmeldeseite und kann auf allen Schülerkarten verwendet werden.</p><canvas id="portal-qr" aria-label="Gemeinsamer Karten-QR-Code" style="image-rendering:pixelated"></canvas><p class="portal-hint">Der QR-Code enthält keine personenbezogenen Daten.</p><a class="portal-text" href="${AbbateCardQR.target}" target="_blank" rel="noopener noreferrer">Anmeldeseite öffnen ↗</a><button class="secondary" id="download-qr" type="button" disabled>PNG (Druckqualität) herunterladen</button><button class="secondary" id="download-qr-svg" type="button" disabled>SVG (Vektorformat) herunterladen</button></details><a class="portal-text" href="./konto.html#einstellungen">Mein Konto</a><button class="portal-text" data-logout>Abmelden</button></div></details></div></section><section class="portal-stats" aria-label="Kontenübersicht">${accountStats()}</section>${annualOverview()}<div class="portal-admin-layout"><aside class="portal-sidebar" id="account-picker"><button type="button" id="account-picker-toggle" class="portal-picker-toggle" aria-expanded="false" aria-controls="account-picker-panel">${pickerLabel()}</button><div id="account-picker-panel" class="portal-picker-panel"><h2 class="admin-list-heading">Teilnehmer</h2><label class="admin-sr-only" for="account-search">Konten suchen</label><input id="account-search" type="search" name="abbate-directory-query" autocomplete="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Name, Firma, privat oder Amt" value="${safe(search)}"><label class="admin-sr-only" for="account-filter">Zugangsstatus</label><select id="account-filter"><option value="all">Alle Konten</option><option value="active">Aktiv</option><option value="inactive">Gesperrt</option><option value="payment:open">Zahlung offen</option><option value="payment:reported">Zahlung gemeldet</option><option value="payment:confirmed">Zahlung bestätigt</option></select>${originFilterMarkup('account-origin-filter',originFilter)}<div id="account-list" class="portal-people">${peopleList()}</div><a href="./konto.html#registrieren" class="portal-text">Registrierungsseite öffnen ↗</a></div></aside><div id="account-detail" class="portal-detail" tabindex="-1">${detail()}</div></div>${certificateOverview()}${examOverview()}${paymentDialog()}`;
+    root.innerHTML=`${workspace}<section class="portal-admin-heading"><div><span class="portal-eyebrow">Abbate Lernraum</span><h1>Teilnehmerverwaltung</h1><p class="admin-sr-only">Schulungen und Prüfungsergebnisse</p></div><div class="admin-toolbar">${state.me.role==='admin'?'<button type="button" class="primary admin-add-participant" data-participant-create-open aria-haspopup="dialog" aria-controls="participant-create-dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Teilnehmer hinzufügen</button>':''}<button type="button" class="secondary" data-refresh aria-label="Teilnehmer aktualisieren">Aktualisieren</button><button type="button" class="secondary admin-cert-overview-trigger" data-exam-overview-open aria-haspopup="dialog">Prüfungsergebnisse (${examError?'–':examRows.length})</button>${state.me.role==='admin'?'<button type="button" class="secondary admin-cert-overview-trigger" data-cert-overview-open aria-haspopup="dialog">Zertifikate &amp; Abschlüsse</button><button type="button" class="secondary admin-cert-overview-trigger" data-payment-overview-open aria-haspopup="dialog">Zahlungen</button>':''}<details class="admin-tools"><summary>Einstellungen</summary><div class="admin-tools-content">${signaturePanel()}<details class="portal-qr"><summary>QR-Code für alle Karten</summary><p>Der QR-Code führt zur Anmeldeseite und kann auf allen Schülerkarten verwendet werden.</p><canvas id="portal-qr" aria-label="Gemeinsamer Karten-QR-Code" style="image-rendering:pixelated"></canvas><p class="portal-hint">Der QR-Code enthält keine personenbezogenen Daten.</p><a class="portal-text" href="${AbbateCardQR.target}" target="_blank" rel="noopener noreferrer">Anmeldeseite öffnen ↗</a><button class="secondary" id="download-qr" type="button" disabled>PNG (Druckqualität) herunterladen</button><button class="secondary" id="download-qr-svg" type="button" disabled>SVG (Vektorformat) herunterladen</button></details><a class="portal-text" href="./konto.html#einstellungen">Mein Konto</a><button class="portal-text" data-logout>Abmelden</button></div></details></div></section><section class="portal-stats" aria-label="Teilnehmerübersicht">${accountStats()}</section>${annualOverview()}<div class="portal-admin-layout"><aside class="portal-sidebar" id="account-picker"><button type="button" id="account-picker-toggle" class="portal-picker-toggle" aria-expanded="false" aria-controls="account-picker-panel">${pickerLabel()}</button><div id="account-picker-panel" class="portal-picker-panel"><h2 class="admin-list-heading">Teilnehmer</h2><label class="admin-sr-only" for="account-search">Teilnehmer suchen</label><input id="account-search" type="search" name="abbate-directory-query" autocomplete="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Name, Firma, privat oder Amt" value="${safe(search)}"><label class="admin-sr-only" for="account-filter">Zugangsstatus</label><select id="account-filter"><option value="all">Alle Teilnehmer</option><option value="manual">Selbst eingetragen</option><option value="active">Aktiv</option><option value="inactive">Gesperrt</option><option value="payment:open">Zahlung offen</option><option value="payment:reported">Zahlung gemeldet</option><option value="payment:confirmed">Zahlung bestätigt</option></select>${originFilterMarkup('account-origin-filter',originFilter)}<div id="account-list" class="portal-people">${peopleList()}</div><a href="./konto.html#registrieren" class="portal-text" target="_blank" rel="noopener noreferrer">Registrierungsseite öffnen ↗</a></div></aside><div id="account-detail" class="portal-detail" tabindex="-1">${detail()}</div></div>${certificateOverview()}${examOverview()}${paymentDialog()}${participantCreateDialog()}`;
+    wireParticipantCreate();
     document.querySelector('#account-filter').value=filter;
     document.querySelector('#account-origin-filter').value=originFilter;
     const canvas=document.querySelector('#portal-qr');
@@ -886,6 +1005,7 @@
     const form=event.target;
     // Preserve the browser's native dialog dismissal; it must never enter mutation handling.
     if(['cert-overview-dismiss','exam-overview-dismiss','payment-overview-dismiss'].includes(form.id)&&form.method==='dialog')return;
+    if(form.id==='participant-create-form'){event.preventDefault();await saveParticipantCreate(form);return;}
     event.preventDefault();if(form.dataset.busy)return;
     const values=Object.fromEntries(new FormData(form));form.dataset.busy='true';form.setAttribute('aria-busy','true');
     const submit=event.submitter;if(submit)submit.disabled=true;
@@ -965,10 +1085,13 @@
         const origin=participantOriginData(values);
         await mutate(()=>B.setParticipantOrigin(selected,origin.participantOrigin,origin.company),'Angaben gespeichert.');
       }
-      else if(form.id==='access-form')await mutate(()=>B.setAccess(selected,submit?.value||'activate'),'Zugangsstatus auf dem Server gespeichert.');
+      else if(form.id==='access-form'){
+        if(!participantHasAccount(state.students.find(p=>p.id===selected)))throw Error('Administrator access required');
+        await mutate(()=>B.setAccess(selected,submit?.value||'activate'),'Zugangsstatus auf dem Server gespeichert.');
+      }
       else if(form.id==='role-form'){
         if(values.roleConfirmed!=='yes')throw Error('Rollenänderung muss bestätigt werden.');
-        if(!canManageRoles()||!selected||selected===state.me.id)throw Error('Administrator access required');
+        if(!canManageRoles()||!selected||selected===state.me.id||!participantHasAccount(state.students.find(p=>p.id===selected)))throw Error('Administrator access required');
         const newRole=submit?.value;
         if(!['admin','learner'].includes(newRole))throw Error('Ungültige Rollenänderung.');
         await mutate(()=>B.setRole(selected,newRole),newRole==='admin'?'Administratorrechte vergeben.':'Administratorrechte entzogen.');
@@ -1037,7 +1160,7 @@
           values.title=/^Jährliche Unterweisung(?:\s|$)/i.test(subject)?subject:'Jährliche Unterweisung · '+subject;
         }
         M.addCompletion({students:state.students,completions:[],audit:[]},{...values,student:selected},uuid());
-        await mutate(()=>B.addCompletion({...values,student:selected}),'Durchführung und Ergebnis gespeichert. Der Teilnehmer sieht den Eintrag in seinem Schulungspass.');
+        await mutate(()=>B.addCompletion({...values,student:selected}),participantHasAccount(state.students.find(p=>p.id===selected))?'Durchführung und Ergebnis gespeichert. Der Teilnehmer sieht den Eintrag in seinem Schulungspass.':'Durchführung und Ergebnis in der Teilnehmerakte gespeichert.');
       }
     }catch(error){
       const emailProblem=form.id==='register-form'?registrationEmailServerProblem(error):'';
@@ -1103,6 +1226,10 @@
   root.addEventListener('click',async event=>{
     const authChoice=event.target.closest('button[data-auth-view]');
     if(authChoice){if(!authChoice.disabled)selectAuthView(authChoice.dataset.authView);return;}
+    const createParticipant=event.target.closest('[data-participant-create-open]');
+    if(createParticipant){openParticipantCreate(createParticipant);return;}
+    if(event.target.closest('[data-participant-create-discard]')){closeParticipantCreate(true);return;}
+    if(event.target.closest('[data-participant-create-close]')){closeParticipantCreate();return;}
     const stat=event.target.closest('[data-account-stat]');
     if(stat&&view==='admin'&&B.isStaff(state?.me)){selectAccountStat(stat.dataset.accountStat);return;}
     if(event.target.closest('[data-payment-overview-open]')){
@@ -1206,7 +1333,7 @@
         const recipient=email.trim();
         if(registrationEmailProblem(recipient)){notice('Bitte eine gültige Empfänger-E-Mail-Adresse eingeben.');return;}
         if(!confirm((pair?'Beide Zertifikate':'Zertifikat')+' an '+recipient+(resend?' erneut':'')+' versenden?'))return;
-        const alternateRecipient=recipient.toLowerCase()!==String(person.email||'').toLowerCase();
+        const alternateRecipient=!participantHasAccount(person)||recipient.toLowerCase()!==String(person.email||'').toLowerCase();
         const override=alternateRecipient||confirm('Empfängeradresse manuell geprüft? OK: Auch ohne E-Mail-Bestätigung ausdrücklich an diese Adresse versenden. Abbrechen: Nur an eine bestätigte Konto-E-Mail senden.');
         payload={...payload,email:recipient,alternateRecipient:override,resend:!!resend,...(pair?{completionIds:[id,pair.id]}:{})};
       }else if(action==='issue'){
@@ -1262,12 +1389,13 @@
       finally{qrButton.disabled=false;}
       return;
     }
-    if(event.target.closest('[data-delete-open]')){document.querySelector('#delete-dialog').showModal();return;}
+    if(event.target.closest('[data-delete-open]')){if(state.me?.role!=='admin')return;document.querySelector('#delete-dialog').showModal();return;}
     if(event.target.closest('[data-delete-cancel]')){document.querySelector('#delete-dialog').close();return;}
     const del=event.target.closest('[data-delete-confirm]');
-    if(del){del.disabled=true;try{
+    if(del){if(state.me?.role!=='admin')return;del.disabled=true;try{
       const password=document.querySelector('#delete-password').value;if(!password)throw Error('Please sign in again');
-      await B.deleteAccount(selected,password);selected=null;await render();notice('Konto und persönliche Einträge endgültig vom Server gelöscht.');
+      const hadAccount=participantHasAccount(state.students.find(p=>p.id===selected));
+      await B.deleteAccount(selected,password);selected=null;await render();notice(hadAccount?'Konto und persönliche Einträge endgültig vom Server gelöscht.':'Teilnehmer und zugeordnete Einträge endgültig vom Server gelöscht.');
     }catch(error){document.querySelector('#delete-error').textContent=B.message(error);del.disabled=false;}return;}
     const revoke=event.target.closest('[data-revoke]');if(revoke){revoke.disabled=true;try{await B.updateRecord(revoke.dataset.revoke,{revoked_at:new Date().toISOString()});await load();renderDetail();notice('Fehleintrag zurückgezogen. Er erscheint nicht mehr beim Teilnehmer.');}catch(error){notice(B.message(error));revoke.disabled=false;}}
   });
@@ -1284,7 +1412,7 @@
   if(location.hash==='#konto-geloescht')notice('Dein Konto und die zugehörigen Daten wurden gelöscht.');
   if(location.hash==='#passwort-gesetzt')notice('Dein Passwort wurde geändert. Bitte melde dich mit deinem neuen Passwort an.');
   // Refresh dates and rendered account records after a language change without affecting credentials.
-  addEventListener('abbate:language-change',()=>{if(view==='reader'||(view==='admin'&&!document.querySelector('[data-certificate-preview][data-abbate-update-block]')))render();});
+  addEventListener('abbate:language-change',()=>{if(view==='reader'||(view==='admin'&&!document.querySelector('[data-certificate-preview][data-abbate-update-block]')&&!document.querySelector('#participant-create-dialog[open]')))render();});
   render();
 })();
 
