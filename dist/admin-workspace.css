@@ -540,3 +540,22 @@ body[data-view=admin] .participant-create-dialog button:focus-visible{outline:3p
  .participant-create-actions button{width:100%}
  body[data-view=admin] .portal-stats>button[data-account-stat=manual] span{font-size:12px;line-height:1.25}
 }
+
+/* Optional learning access for manually entered participants */
+.participant-create-fields label.learner-option{grid-column:1/-1;display:flex;flex-direction:row;align-items:flex-start;gap:12px;padding:14px;border:1px solid #d5dce2;background:#f6f8fa;border-radius:9px;cursor:pointer}
+.participant-create-fields .learner-option input[type=checkbox]{width:20px;min-width:20px;height:20px;min-height:20px;margin:2px 0;accent-color:#263e54}
+.learner-option small{display:block;font-weight:400;font-size:14px;line-height:1.45;margin-top:3px}
+#account-detail .learner-access{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px}
+.learner-access>div{flex:1 1 210px}
+.learner-access h3{margin:0 0 6px;font-size:17px}
+.learner-access p{margin:4px 0;line-height:1.45}
+.learner-name,.learner-credentials dd{font:600 16px/1.5 ui-monospace,monospace;user-select:all;overflow-wrap:anywhere;letter-spacing:0}
+dialog.learner-credentials{width:min(94vw,480px);max-height:90dvh;overflow:auto;background:white;color:#1b222a;padding:clamp(18px,4vw,30px);border:0;border-radius:14px}
+.learner-credentials h2{margin:8px 0;font-size:25px;overflow-wrap:anywhere}
+.learner-credentials p{font-size:15px;line-height:1.5;margin:12px 0}
+.learner-credentials dl{display:block;margin:18px 0;padding:15px;background:#f4f6f8;border-radius:8px;border-left:4px solid #efbc44}
+.learner-credentials dt{font-size:13px;font-weight:500;color:#505c66}
+.learner-credentials dd{margin:2px 0 0;white-space:normal}
+.learner-credentials dd+dt{margin-top:13px}
+.learner-credentials button{margin-top:12px;width:100%}
+.learner-credentials::backdrop{background:#121b2690}

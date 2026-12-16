@@ -27,7 +27,8 @@
    payment:membership.payment_status||'open',paymentReportedAt:membership.payment_reported_at||null,
    paymentConfirmedAt:membership.payment_confirmed_at||null,
    registrationSource:membership.registration_source||'registered',
-   hasAccount:membership.registration_source!=='manual'&&membership.auth_user_id!==null,
+   loginName:membership.login_name||'',startExpiresAt:membership.start_expires_at||null,
+   hasAccount:membership.registration_source==='manual'?!!membership.login_name:membership.auth_user_id!==null,
    createdBy:membership.created_by||null,createdAt:profile?.registered_at||null});
  let me=null;
  // Non-admin accounts are signed out after five minutes of real inactivity.
@@ -111,7 +112,11 @@
    if(idleExpired)return null;
    const {data:{session}}=await client.auth.getSession();if(!session){me=null;idle=null;return null;}
    const {data:{user},error}=await client.auth.getUser();fail(error);
-   const membership=await client.from('abbate_memberships').select('*').eq('user_id',user.id).single();fail(membership.error);
+   const membership=await client.from('abbate_memberships').select('*').eq('user_id',user.id).single();
+   if(membership.error?.code==='PGRST116'&&user.email?.endsWith('@lernzugang.gabelstaplerfahrschule-andreas.de')){
+     await client.auth.signOut({scope:'local'});me=null;idle=null;return null;
+   }
+   fail(membership.error);
    const profile=await client.from('abbate_profiles').select('*').eq('user_id',user.id).eq('school_id',membership.data.school_id).single();fail(profile.error);
    me=person(membership.data,profile.data);
    if(!await monitorUserIdle(me,session)){me=null;return null;}
@@ -243,8 +248,36 @@
    const r=await client.rpc('abbate_change_record',{p_school:me.school,p_record:id,p_action:action,p_outcome:outcome});
    fail(r.error);
  }
+ function loginEmail(value){
+   const text=String(value||'').trim();
+   if(text.includes('@'))return text;
+   const name=text.toUpperCase();
+   if(!/^AB-([A-F0-9]{4}-){2}[A-F0-9]{4}$/.test(name))throw Error('invalid_credentials');
+   return name.toLowerCase()+'@lernzugang.gabelstaplerfahrschule-andreas.de';
+ }
+ async function issueLearnerLogin(id,reset){
+   if(me?.role!=='admin'||me.access!=='active')throw Error('Administrator access required');
+   const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+   const raw=Array.from(crypto.getRandomValues(new Uint8Array(20)),b=>alphabet[b&31]).join('');
+   const starter='Start-'+raw.match(/.{5}/g).join('-');
+   const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(starter));
+   const digest=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+   const r=await client.rpc('abbate_issue_learner_start',{p_school:me.school,p_target:id,p_digest:digest,p_reset:reset});
+   fail(r.error);
+   if(!r.data?.username||!r.data?.expiresAt)throw Error('No login returned');
+   return {...r.data,starter};
+ }
+ async function activateLearner(username,starter,password){
+   const r=await client.functions.invoke('abbate-activate-learner',{body:{username,starter,password}});
+   if(!r.error&&r.data?.code==='activated')return;
+   const error=await r.error?.context?.json?.().catch(()=>null);
+   const msg=error?.code==='password'?'Wähle ein anderes Passwort mit mindestens 12 Zeichen.':
+     error?.code==='invalid'?'Benutzername oder Startpasswort ungültig, abgelaufen oder gesperrt. Bitte prüfe die Eingabe oder frage die Fahrschule.':
+     'Der Zugang konnte gerade nicht bestätigt werden. Versuche die Anmeldung mit deinem neuen Passwort oder wiederhole die Einrichtung in zwei Minuten.';
+   throw Object.assign(Error(msg),{code:'learner_login'});
+ }
  async function reauthenticate(password){
-   const r=await client.auth.signInWithPassword({email:me.email,password});fail(r.error);
+   const r=await client.auth.signInWithPassword({email:loginEmail(me.loginName||me.email),password});fail(r.error);
  }
  async function deleteAccount(id,password){await reauthenticate(password);const r=await client.rpc('abbate_delete_account',{target:id});fail(r.error);if(id===me.id)await client.auth.signOut({scope:'local'});}
  async function loadPractice(){const r=await client.from('abbate_practice').select('payload').eq('user_id',me.id).maybeSingle();fail(r.error);return r.data?.payload||{results:[],mastered:[]};}
@@ -269,7 +302,7 @@
  function message(error){
    const text=String(error?.message||'');
    if(error?.code==='PARTICIPANT_INPUT')return text;
-   if(/invalid login|invalid_credentials/i.test(text))return 'E-Mail oder Passwort stimmt nicht.';
+   if(/invalid login|invalid_credentials/i.test(text))return 'E-Mail, Benutzername oder Passwort stimmt nicht.';
    if(/email not confirmed/i.test(text))return 'Bitte bestätige zuerst deine E-Mail-Adresse.';
    if(/email.*not authorized|email_address_not_authorized/i.test(text))return 'Der E-Mail-Versand wird noch eingerichtet. Bitte wende dich an die Fahrschule.';
    if(error?.code==='over_email_send_rate_limit'||/over_email_send_rate_limit|you can only request this after/i.test(text)){
@@ -296,7 +329,7 @@
    if(/sign in again/i.test(text))return 'Bitte melde dich zur Bestätigung erneut an.';
    return 'Die Anfrage konnte nicht abgeschlossen werden. Bitte neu laden oder die Fahrschule kontaktieren.';
  }
- globalThis.ABBATE_BACKEND={client,identity,state,createParticipant,setRole,setAccess,setPayment,setCompany,setName,termsAccepted,acceptTerms,addCompletion,updateRecord,deleteAccount,loadPractice,savePractice,listExams,openExam,startExam,submitExam,cancelExam,reviewExam,examDetail,setParticipantOrigin,setBirthDate,message,
+ globalThis.ABBATE_BACKEND={client,loginEmail,issueLearnerLogin,activateLearner,identity,state,createParticipant,setRole,setAccess,setPayment,setCompany,setName,termsAccepted,acceptTerms,addCompletion,updateRecord,deleteAccount,loadPractice,savePractice,listExams,openExam,startExam,submitExam,cancelExam,reviewExam,examDetail,setParticipantOrigin,setBirthDate,message,
    isStaff:p=>!!p&&['admin','trainer'].includes(p.role)&&p.access==='active'&&(!p.until||p.until>=globalThis.ABBATE_ACCOUNTS.today()),
    get idleExpired(){return idleExpired;},get me(){return me;}};
 })();

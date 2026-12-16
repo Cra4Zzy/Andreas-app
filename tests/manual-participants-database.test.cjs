@@ -405,6 +405,57 @@ test('manual participants remain separate from Auth and preserve existing accoun
       assert.deepEqual((await db.query('select * from public.abbate_certificates order by completion_id')).rows,
         before.certificates);
     });
+    await t.test('optional login preserves the manual identity and records, requires a valid starter and closes old sessions',async()=>{
+      await owner();
+      await db.exec("grant usage on schema auth to service_role");
+      await db.exec(readFileSync('supabase/migrations/'+readdirSync('supabase/migrations').find(x=>x.endsWith('_manual_learner_login.sql')),'utf8'));
+      const profile=async()=> (await db.query('select * from public.abbate_profiles where user_id=$1',[manualId])).rows;
+      const previous=await profile(),digest='a'.repeat(64),next='c'.repeat(64),nonce=request();
+      const issue=async(id=manualId,reset=false,hash=digest)=>(await db.query(
+        'select public.abbate_issue_learner_start($1,$2,$3,$4) as info',[school,id,hash,reset])).rows[0].info;
+      const service=async()=>{
+        await owner();
+        await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({role:'service_role'})]);
+        await db.exec('set role service_role');
+      };
+      for(const actor of [otherAdmin,learner,trainer]){await as(actor);await denied(issue());}
+      await as(admin);await denied(issue(learner));
+      const {username}=await issue();
+      assert.match(username,/^AB-([A-F0-9]{4}-){2}[A-F0-9]{4}$/);
+      await denied(issue());
+      const redeem=async(step,hash=digest,claim=nonce)=>(await db.query(
+        'select public.abbate_redeem_learner_start($1,$2,$3,$4) as result',[username,hash,claim,step])).rows[0].result;
+      await denied(redeem('claim'));
+      const alias=username.toLowerCase()+'@lernzugang.gabelstaplerfahrschule-andreas.de';
+      await owner();
+      await denied(db.query('insert into auth.users(id,email) values($1,$2)',[manualId,alias]));
+      await service();
+      assert.equal(await redeem('claim',next),null);
+      assert.deepEqual(await redeem('claim'),{id:manualId,linked:false});
+      assert.equal(await redeem('claim'),null);
+      assert.equal(await redeem('finish'),null);
+      await owner();
+      await db.query('insert into auth.users(id,email) values($1,$2)',[manualId,alias]);
+      assert.deepEqual(await profile(),previous);
+      assert.equal((await db.query('select registration_source from public.abbate_memberships where user_id=$1',[manualId])).rows[0].registration_source,'manual');
+      await service();assert.equal(await redeem('finish',digest,request()),null);
+      assert.deepEqual(await redeem('finish'),{activated:true});
+      assert.equal(await redeem('claim'),null);
+      const oldSession=request(),newSession=request();
+      const session=async id=>{await owner();await db.query('insert into auth.sessions(id,user_id) values($1,$2)',[id,manualId]);await as(manualId,id);};
+      const active=async()=> (await db.query('select abbate_private.has_active_access($1) as active',[school])).rows[0].active;
+      await session(oldSession);assert.equal(await active(),true);
+      assert.ok((await db.query('select id from public.abbate_completions where participant_id=$1',[manualId])).rows.length);
+      await as(admin);assert.equal((await issue(manualId,true,next)).username,username);
+      await as(manualId,oldSession);assert.equal(await active(),false);
+      await service();assert.equal(await redeem('claim'),null);
+      assert.deepEqual(await redeem('claim',next),{id:manualId,linked:true});
+      assert.deepEqual(await redeem('finish',next),{activated:true});
+      await as(manualId,oldSession);assert.equal(await active(),false);
+      await session(newSession);assert.equal(await active(),true);
+      await owner();assert.deepEqual(await profile(),previous);
+      await db.query('insert into auth.users(id,email) values($1,$2)',[request(),'normal@example.test']);
+    });
   }finally{
     await db.close();
   }
