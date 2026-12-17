@@ -99,7 +99,9 @@ async function sendCertificate(admin:any,r:any,expectedEmail:unknown,actor:strin
 }
 const signaturePath=(school:string)=>school+"/signature.png";
 const textDate=(s:string)=>new Intl.DateTimeFormat("de-DE",{dateStyle:"long",timeZone:"Europe/Berlin"}).format(new Date(s+"T12:00:00Z"));
-async function createPDF(name:string,label:string,record:any,signature:ArrayBuffer,draft=false,field:string|null=null,special:any=null,details:Record<string,string>={},practice=false){
+async function createPDF(name:string,label:string,record:any,signature:ArrayBuffer,draft=false,field:string|null=null,special:any=null,details:Record<string,string>={},practice=false,rawNote:unknown=""){
+ if(typeof rawNote!=="string"||rawNote.length>120||/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(rawNote))throw new Fault("Bitte einen einzeiligen Zusatz mit bis zu 120 Zeichen eingeben.");
+ const note=rawNote.trim().replace(/ +/g," ");
  const pdf=await PDFDocument.create(), p=pdf.addPage([842,595]);
  const serif=await pdf.embedFont(StandardFonts.TimesRoman), bold=await pdf.embedFont(StandardFonts.HelveticaBold), regular=await pdf.embedFont(StandardFonts.Helvetica), italic=await pdf.embedFont(StandardFonts.TimesRomanItalic);
  const ink=rgb(.13,.17,.14), gold=rgb(.63,.53,.30), muted=rgb(.37,.40,.36);
@@ -107,6 +109,22 @@ async function createPDF(name:string,label:string,record:any,signature:ArrayBuff
   let actual=size,w=font.widthOfTextAtSize(t,actual);if(w>max){actual*=max/w;w=font.widthOfTextAtSize(t,actual);}
   if(actual<10)throw new Fault("Der Name oder Ausbildungsbereich ist zu lang für das Zertifikat.");
   p.drawText(t,{x:(842-w)/2,y,size:actual,font,color});
+ };
+ // Fit by actual font metrics. Never truncate a restriction or shrink it to unreadable type.
+ const drawNote=(y:number,width=716,x=421,size=12)=>{
+  if(!note)return;
+  const text="Zusatz: "+note;
+  const measure=(s:string)=>bold.widthOfTextAtSize(s,size);
+  try{measure(text);}catch{throw new Fault("Der Zusatz enthält Zeichen, die die PDF-Schrift nicht unterstützt.");}
+  const lines:string[]=[];
+  let line="";
+  for(const word of text.split(" ")){
+   const next=line?line+" "+word:word;
+   if(measure(next)>width){lines.push(line);line=word;}else line=next;
+  }
+  lines.push(line);
+  if(lines.length>2||lines.some(s=>!s||measure(s)>width))throw new Fault("Der Zusatz ist zu breit. Bitte kürzen oder lange Wörter trennen.");
+  lines.forEach((s,i)=>p.drawText(s,{x:x-measure(s)/2,y:y-i*(size+3),size,font:bold,color:ink}));
  };
  const at=(t:string,x:number,y:number,font=regular,size=11,color=ink)=>p.drawText(t,{x:x-font.widthOfTextAtSize(t,size)/2,y,size,font,color});
  p.drawRectangle({x:0,y:0,width:842,height:595,color:rgb(.996,.992,.974)});
@@ -124,11 +142,12 @@ async function createPDF(name:string,label:string,record:any,signature:ArrayBuff
   center("für",383,14,regular,muted);
   center(name,348,30,serif);
   if(details.birthDate)center("Geb. "+details.birthDate.split("-").reverse().join("."),322,15,bold);
-  center("gemäß Kapitel 1.3 ADR / § 27 Abs. 5 GGVSEB.",282,16,bold);
-  center("Hiermit wird bestätigt, dass die oben genannte Person eine",248,14);
-  center("aufgabenbezogene Unterweisung gemäß Kapitel 1.3 ADR für den",227,14);
-  center("Umgang mit und die Beförderung von Gefahrgut erhalten hat.",206,14);
-  center("Unterweisungsdatum: "+textDate(record.completed_at),180,12,bold);
+  center("gemäß Kapitel 1.3 ADR / § 27 Abs. 5 GGVSEB.",note?294:282,16,bold);
+  center("Hiermit wird bestätigt, dass die oben genannte Person eine",note?268:248,14);
+  center("aufgabenbezogene Unterweisung gemäß Kapitel 1.3 ADR für den",note?248:227,14);
+  center("Umgang mit und die Beförderung von Gefahrgut erhalten hat.",note?228:206,14);
+  center("Unterweisungsdatum: "+textDate(record.completed_at),note?207:180,12,bold);
+  drawNote(190,716,421,11);
   const sig=await pdf.embedPng(signature),scale=Math.min(155/sig.width,36/sig.height);
   p.drawImage(sig,{x:421-sig.width*scale/2,y:130,width:sig.width*scale,height:sig.height*scale});
   p.drawLine({start:{x:287,y:128},end:{x:555,y:128},color:gold,thickness:.8});
@@ -186,6 +205,7 @@ async function createPDF(name:string,label:string,record:any,signature:ArrayBuff
    center("Schulung: "+textDate(record.completed_at)+"  ·  Ort: "+details.location,137,11);
   }
   if(special.id==="fire")center("Die betriebliche Bestellung erfolgt gesondert durch den Arbeitgeber.",116,10.5,regular,muted);
+  drawNote(101,430,266,10);
   const sig=await pdf.embedPng(signature),s=Math.min(155/sig.width,47/sig.height);
   p.drawImage(sig,{x:600-sig.width*s/2,y:65,width:sig.width*s,height:sig.height*s});
   for(const x of [242,600])p.drawLine({start:{x:x-94,y:63},end:{x:x+94,y:63},color:gold,thickness:.8});
@@ -203,7 +223,8 @@ async function createPDF(name:string,label:string,record:any,signature:ArrayBuff
  if(practice&&label===fields[0])center("Fachlicher Bezug: DGUV Grundsatz 308-001",231,12,regular,muted);
  else if(courses[label])center(courses[label],231,12,regular,muted);
  center("am "+textDate(record.completed_at)+(annual?"":" erfolgreich bestanden hat."),208,13,regular,muted);
- center(annual?"Betriebsspezifische Unterweisungsinhalte sind gesondert zu dokumentieren.":"Herzlichen Glückwunsch zu dieser Leistung.",169,annual?12:17,annual?regular:italic);
+ if(note)drawNote(annual?192:184,716,421,annual?10:12);
+ if(!note||annual)center(annual?"Betriebsspezifische Unterweisungsinhalte sind gesondert zu dokumentieren.":"Herzlichen Glückwunsch zu dieser Leistung.",169,annual?12:17,annual?regular:italic);
  const sig=await pdf.embedPng(signature),s=Math.min(155/sig.width,55/sig.height);
  p.drawImage(sig,{x:600-sig.width*s/2,y:102,width:sig.width*s,height:sig.height*s});
  for(const x of [242,600])p.drawLine({start:{x:x-94,y:99},end:{x:x+94,y:99},color:gold,thickness:.8});
@@ -246,7 +267,7 @@ Deno.serve(async req=>{
     return json({signatureReady:true,mailReady:mailReady()});
    }
    const {data:sig}=await admin.storage.from(bucket).download(signaturePath(m.school_id));
-   return json({signatureReady:!!sig,mailReady:mailReady(),templatesV2:true,practiceV1:true,resendV1:true,reissueV1:true,testMailV1:true,annualStage2V1:true,adrV1:true});
+   return json({signatureReady:!!sig,mailReady:mailReady(),templatesV2:true,practiceV1:true,resendV1:true,reissueV1:true,testMailV1:true,annualStage2V1:true,adrV1:true,certificateNotesV1:true});
   }
   if(action==="test_mail"){
    const m=members.find((m:any)=>m.school_id===body.school&&active(m));
@@ -297,7 +318,8 @@ Deno.serve(async req=>{
    if((body.examType!==undefined&&!practice)||(practice&&(special||!fields.includes(label))))throw new Fault("Ungültige Prüfungsart.");
    const details=special?templateDetails(special,body,date):{};
    if(special?.id==="adr"&&(details.birthDate||null)!==(profile.birth_date||null))throw new Fault("Geburtsdatum im Teilnehmerprofil wurde geändert. Bitte neu laden.",409);
-   const pdf=await createPDF(profile.display_name,label,{completed_at:date,reference:"ENTWURF"},await sig.arrayBuffer(),true,field,special,details,practice);
+   if(body.expectedName!==undefined&&body.expectedName!==profile.display_name)throw new Fault("Teilnehmername wurde geändert. Bitte neu laden.",409);
+   const pdf=await createPDF(profile.display_name,label,{completed_at:date,reference:"ENTWURF"},await sig.arrayBuffer(),true,field,special,details,practice,body.certificateNote);
    return json({pdf,draft:true});
   }
   if(action==="list"){
@@ -341,6 +363,7 @@ Deno.serve(async req=>{
    return json({pdf:existing.pdf_base64,reference:r.reference,issuedAt:existing.issued_at});
   }
   if(body.confirmed!==true)throw new Fault("Bitte Ausstellung ausdrücklich bestätigen.");
+  if(existing&&!existing.invalidated_at&&(body.expectedTitle!==undefined||body.certificateNote!==undefined))throw new Fault("Zertifikat bereits ausgestellt. Das bestehende PDF bleibt unverändert.",409);
   if(existing&&!existing.invalidated_at)return json({pdf:existing.pdf_base64,reference:r.reference,issuedAt:existing.issued_at,mailStatus:existing.mail_status||"not_sent"});
   const title=(r.abbate_courses as any)?.title||"",practice=isPractice(r),suffix=practice?practiceSuffix:theorySuffix;
   const special=specialOf(r);
@@ -351,9 +374,10 @@ Deno.serve(async req=>{
   if(profileError||!profile?.display_name)throw new Fault("Teilnehmername fehlt.");
   const {data:sig,error:sigError}=await admin.storage.from(bucket).download(signaturePath(r.school_id));
   if(sigError||!sig)throw new Fault("Die freigegebene Unterschrift muss zuerst hinterlegt werden.",409);
+  if(body.expectedTitle!==undefined&&(body.expectedTitle!==title||body.expectedName!==profile.display_name||body.expectedStudent!==r.participant_id||body.expectedDate!==r.completed_at))throw new Fault("Teilnehmer- oder Prüfungsdaten wurden geändert. Bitte neu laden.",409);
   const details=special?templateDetails(special,body,r.completed_at):{};
   if(special?.id==="adr"&&(details.birthDate||null)!==(profile.birth_date||null))throw new Fault("Geburtsdatum im Teilnehmerprofil wurde geändert. Bitte neu laden.",409);
-  const pdf=await createPDF(profile.display_name,label,r,await sig.arrayBuffer(),false,isAnnual(r)?annualFields.get(title)||null:null,special,details,practice);
+  const pdf=await createPDF(profile.display_name,label,r,await sig.arrayBuffer(),false,isAnnual(r)?annualFields.get(title)||null:null,special,details,practice,body.certificateNote);
   const {error:saveError}=await admin.rpc(special?.id==="adr"?"abbate_save_adr_certificate_pdf":"abbate_save_certificate_pdf",{...(special?.id==="adr"?{p_birth_date:details.birthDate||null}:{}),p_id:r.id,p_actor:auth.user.id,p_name:profile.display_name,p_course:r.course_id,p_date:r.completed_at,p_kind:r.kind,p_outcome:r.outcome,p_pdf:pdf,p_invalidated:existing?.invalidated_at||null});
   if(saveError){const allowed=["Teilnehmername wurde geändert. Bitte Vorschau neu laden.","Prüfungsdaten wurden geändert. Bitte Vorschau neu laden.","Zertifikat wurde zwischenzeitlich geändert. Bitte neu laden.","Ein Zertifikatsversand läuft noch. Bitte später neu ausstellen."];throw new Fault(allowed.includes(saveError.message)?saveError.message:"Zertifikat konnte nicht gespeichert werden. Bitte neu laden.",409);}
   return json({pdf,reference:r.reference,mailStatus:"not_sent"});

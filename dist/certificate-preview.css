@@ -25,3 +25,23 @@
 .cert-review-summary p{margin:6px 0 0}
 .cert-review .portal-consent{align-items:flex-start}
 @media(max-width:480px){.cert-paper{padding:22px 12px}.cert-paper h4{letter-spacing:.06em}.cert-brand,.cert-paper footer{letter-spacing:.08em}.cert-signatures{gap:10px}.cert-course{font-size:15px}}
+
+/* Each subject keeps its own proof and printed additions. */
+.cert-panel .cert-parts,.cert-panel .cert-part{display:grid;gap:14px;min-width:0}
+.cert-panel .cert-part{margin:0;padding:0;border:0;grid-template-columns:minmax(0,1fr)}
+.cert-panel .cert-parts .cert-part{padding:16px;border:1px solid var(--ad-line,#cedbd3);border-radius:14px}
+.cert-panel .cert-part-head,.cert-panel .cert-batch-bar,.cert-panel .cert-note>span{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 12px}
+.cert-panel .cert-part-head strong,.cert-panel [data-cert-count]{font-size:14px;font-weight:700;color:#254c41}
+.cert-panel .cert-part-head [data-remove-part]{padding:6px 10px;min-height:32px;font-size:13px}
+.cert-panel .cert-part [hidden]{display:none!important}
+.cert-panel .cert-part label,.cert-panel .cert-part select,.cert-panel .cert-note input{min-width:0;max-width:100%;box-sizing:border-box}
+.cert-panel .cert-note small{font-weight:400;font-size:13px;color:#51665e}
+.cert-panel .cert-print-list{padding-left:18px;margin:0 0 12px}
+.cert-panel .cert-print-list li+li{margin-top:8px}
+.cert-panel .cert-print-list small{display:block;font-size:14px}
+.cert-panel .admin-preview-tap{white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+.cert-panel .admin-paper-note{overflow-wrap:anywhere}
+@media(max-width:600px){
+ .cert-panel .cert-parts .cert-part{padding:12px;gap:10px}
+ .cert-panel .cert-part select,.cert-panel .cert-note input{font-size:16px}
+}

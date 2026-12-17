@@ -446,7 +446,7 @@
   const previewText=new WeakMap();
   function certificateText(content){
     const line=y=>content.items.filter(i=>typeof i.str==='string'&&i.transform&&Math.abs(i.transform[5]-y)<1).map(i=>i.str).join(' ').replace(/\s+/g,' ').trim();
-    const result={school:line(485),subtitle:line(403),intro:line(356),name:line(310),statement:line(281),subject:line(253),standard:line(231),date:line(208),note:line(169),signedDate:line(111),footer:line(42)};
+    const result={school:line(485),subtitle:line(403),intro:line(356),name:line(310),statement:line(281),subject:line(253),standard:line(231),date:line(208),note:[line(192),line(179),line(184),line(169)].filter(Boolean).join(' '),signedDate:line(111),footer:line(42)};
     if(!['TEILNAHMENACHWEIS','ERFOLGREICH BESTANDENE THEORIEPRÜFUNG','ERFOLGREICH BESTANDENE PRAXISPRÜFUNG'].includes(result.subtitle)||Object.values(result).some(v=>!v)||result.school!=='FAHRSCHULE ANDREAS ABBATE'||!result.footer.includes('Noch nicht ausgestellt'))return null;
     return result;
   }
@@ -486,18 +486,70 @@
   }
   function certificatePanel(p){
     const C=globalThis.ABBATE_CERTIFICATES;if(!C)return '';
-    return `<section class="cert-panel admin-section" aria-labelledby="cert-heading"><button type="button" class="admin-section-heading cert-section-toggle" data-admin-disclosure="certificate-section-content" aria-expanded="false" aria-controls="certificate-section-content"><span class="admin-section-icon admin-gold" aria-hidden="true">✓</span><span><strong id="cert-heading">Prüfung &amp; Zertifikat</strong><small>Ausbildung und bestandene Prüfungen</small></span><span class="admin-chevron" aria-hidden="true"></span></button><div id="certificate-section-content" class="admin-section-body portal-disclosure-content">${state.me.role==='admin'&&!certStatus.signatureReady?'<p class="admin-alert">Unterschrift fehlt. Bitte in den Einstellungen hinterlegen.</p>':''}<form id="certificate-form" class="portal-record-form"><label class="portal-wide">Zertifikat / Ausbildungsbereich<select name="course" required><option value="">Bitte auswählen …</option>${C.courses.filter(c=>c.kind!=='instruction').map(c=>`<option value="${safe(c.id)}">${safe(c.label)}</option>`).join('')}${certStatus.templatesV2?'<option value="brandschutzhelfer">Brandschutzhelfer</option>':''}</select></label><label class="portal-wide" data-proof-type hidden>Art des Nachweises<select name="proofType" disabled><option value="theory">Bestandene Theorieprüfung</option><option value="cargo">Teilnahmebescheinigung</option><option value="rope">Ausbildungsnachweis (Theorie &amp; Praxis)</option><option value="fire">Ausbildungsbescheinigung (Theorie &amp; Praxis)</option></select></label><fieldset class="portal-wide cert-exam-choice" data-exam-selection hidden><legend>Bestandene Prüfungen</legend><input type="hidden" name="examSelection" value="yes" disabled><label class="portal-consent"><input type="checkbox" name="examTheory" value="yes" checked disabled> Theorieprüfung bestanden</label><label class="portal-consent"><input type="checkbox" name="examPractice" value="yes" disabled> Praxisprüfung bestanden</label><p class="portal-hint">Beide ausgewählt? Es entstehen zwei getrennte Zertifikate.</p></fieldset><div class="portal-wide portal-record-form" data-special-details hidden><label data-special="cargo rope">Geburtsdatum<input type="date" name="birthDate" data-profile-birth-date="${safe(p.birthDate||'')}" value="${safe(p.birthDate||'')}" disabled></label><label data-special="rope">Geburtsort<input name="birthPlace" maxlength="80" disabled></label><label data-special="rope fire">Unternehmen<input name="company" maxlength="100" disabled></label><label data-special="rope fire">Schulungsort<input name="location" maxlength="80" disabled></label><label data-special="fire">Abteilung / Bereich (optional)<input name="department" maxlength="100" disabled></label><label class="portal-consent portal-wide" data-special="rope fire"><input type="checkbox" name="theoryConfirmed" value="yes" disabled> Theorie erfolgreich absolviert / bei Abseilen Prüfung bestanden</label><label class="portal-consent portal-wide" data-special="rope fire"><input type="checkbox" name="practiceConfirmed" value="yes" disabled> Praxis erfolgreich absolviert / bei Abseilen praktische Prüfung bestanden</label><p class="portal-hint portal-wide" data-special="fire">Ausbildungsbescheinigung; die betriebliche Bestellung erfolgt durch den Arbeitgeber.</p></div><label>Prüfungs- / Schulungsdatum<input name="completedAt" type="date" value="${C.today()}" max="${C.today()}" required></label><label>Versand<select name="notification"><option value="none">Keine E-Mail</option><option value="email" ${certStatus.mailReady?'':'disabled'}>Zertifikat per E-Mail</option></select></label><label class="portal-wide" data-certificate-recipient hidden>Empfänger-E-Mail (Teilnehmer oder Firma)<input type="email" name="recipientEmail" value="${safe(p.email||'')}" maxlength="254" autocomplete="off" disabled><small class="portal-hint">Gilt nur für diesen Versand. Bitte prüfen, ob der Empfänger das Zertifikat erhalten darf.</small></label><div class="portal-wide"><button class="primary admin-preview-button" name="intent" value="preview" type="submit">PDF-Vorschau prüfen</button></div><div id="certificate-preview" data-certificate-preview class="portal-wide" aria-live="polite"></div><p role="alert" class="portal-error portal-wide"></p></form></div></section>`;
+    return `<section class="cert-panel admin-section" aria-labelledby="cert-heading"><button type="button" class="admin-section-heading cert-section-toggle" data-admin-disclosure="certificate-section-content" aria-expanded="false" aria-controls="certificate-section-content"><span class="admin-section-icon admin-gold" aria-hidden="true">✓</span><span><strong id="cert-heading">Prüfung &amp; Zertifikat</strong><small>Ausbildung und bestandene Prüfungen</small></span><span class="admin-chevron" aria-hidden="true"></span></button><div id="certificate-section-content" class="admin-section-body portal-disclosure-content">${state.me.role==='admin'&&!certStatus.signatureReady?'<p class="admin-alert">Unterschrift fehlt. Bitte in den Einstellungen hinterlegen.</p>':''}<form id="certificate-form" class="portal-record-form"><div class="portal-wide cert-parts" data-cert-parts><fieldset class="portal-wide cert-part" data-certificate-part="Ausbildung"><div class="cert-part-head portal-wide"><strong data-part-heading>Ausbildung 1</strong><button type="button" class="secondary" data-remove-part hidden>Entfernen</button></div><label class="portal-wide">Ausbildungsbereich<select name="course" required><option value="">Bitte auswählen …</option>${C.courses.filter(c=>c.kind!=='instruction').map(c=>`<option value="${safe(c.id)}">${safe(c.id==='gabelstapler'?'Gabelstapler':c.label)}</option>`).join('')}${certStatus.templatesV2?'<option value="brandschutzhelfer">Brandschutzhelfer</option>':''}</select></label><label class="portal-wide" data-proof-type hidden>Art des Nachweises<select name="proofType" disabled><option value="theory">Bestandene Theorieprüfung</option><option value="cargo">Teilnahmebescheinigung</option><option value="rope">Ausbildungsnachweis (Theorie &amp; Praxis)</option><option value="fire">Ausbildungsbescheinigung (Theorie &amp; Praxis)</option></select></label><fieldset class="portal-wide cert-exam-choice" data-exam-selection hidden><legend>Bestandene Prüfungen</legend><input type="hidden" name="examSelection" value="yes" disabled><label class="portal-consent"><input type="checkbox" name="examTheory" value="yes" disabled> Theorieprüfung bestanden</label><label class="portal-consent"><input type="checkbox" name="examPractice" value="yes" disabled> Praxisprüfung bestanden</label><p class="portal-hint">Beide ausgewählt? Es entstehen zwei getrennte Zertifikate.</p></fieldset><div class="portal-wide portal-record-form" data-special-details hidden><label data-special="cargo rope">Geburtsdatum<input type="date" name="birthDate" data-profile-birth-date="${safe(p.birthDate||'')}" value="${safe(p.birthDate||'')}" disabled></label><label data-special="rope">Geburtsort<input name="birthPlace" maxlength="80" disabled></label><label data-special="rope fire">Unternehmen<input name="company" maxlength="100" disabled></label><label data-special="rope fire">Schulungsort<input name="location" maxlength="80" disabled></label><label data-special="fire">Abteilung / Bereich (optional)<input name="department" maxlength="100" disabled></label><label class="portal-consent portal-wide" data-special="rope fire"><input type="checkbox" name="theoryConfirmed" value="yes" disabled> Theorie erfolgreich absolviert / bei Abseilen Prüfung bestanden</label><label class="portal-consent portal-wide" data-special="rope fire"><input type="checkbox" name="practiceConfirmed" value="yes" disabled> Praxis erfolgreich absolviert / bei Abseilen praktische Prüfung bestanden</label><p class="portal-hint portal-wide" data-special="fire">Ausbildungsbescheinigung; die betriebliche Bestellung erfolgt durch den Arbeitgeber.</p></div>${certificateNoteFields(true)}</fieldset></div><div class="portal-wide cert-batch-bar"><button type="button" class="secondary" data-add-part disabled>+ Weiteren Bereich hinzufügen</button><span data-cert-count aria-live="polite"></span></div><label>Prüfungs- / Schulungsdatum<input name="completedAt" type="date" value="${C.today()}" max="${C.today()}" required></label><label>Versand<select name="notification"><option value="none">Keine E-Mail</option><option value="email" ${certStatus.mailReady?'':'disabled'}>Zertifikat per E-Mail</option></select></label><label class="portal-wide" data-certificate-recipient hidden>Empfänger-E-Mail (Teilnehmer oder Firma)<input type="email" name="recipientEmail" value="${safe(p.email||'')}" maxlength="254" autocomplete="off" disabled><small class="portal-hint">Gilt nur für diesen Versand. Bitte prüfen, ob der Empfänger das Zertifikat erhalten darf.</small></label><div class="portal-wide"><button class="primary admin-preview-button" name="intent" value="preview" type="submit">PDF-Vorschau prüfen</button></div><div id="certificate-preview" data-certificate-preview class="portal-wide" aria-live="polite"></div><p role="alert" class="portal-error portal-wide"></p></form></div></section>`;
   }
 
   function annualCertificatePanel(p){
     const C=globalThis.ABBATE_CERTIFICATES;if(!C)return '';
     const stage2Ready=certStatus.annualStage2V1===true;
-    return `<section class="cert-panel admin-section" aria-labelledby="annual-cert-heading"><button type="button" class="admin-section-heading cert-section-toggle" data-admin-disclosure="annual-certificate-section-content" aria-expanded="false" aria-controls="annual-certificate-section-content"><span class="admin-section-icon admin-gold" aria-hidden="true">↻</span><span><strong id="annual-cert-heading">Jährliche Unterweisung</strong><small>Wiederkehrende Schulungsnachweise</small></span><span class="admin-chevron" aria-hidden="true"></span></button><div id="annual-certificate-section-content" class="admin-section-body portal-disclosure-content">${state.me.role==='admin'&&!certStatus.signatureReady?'<p class="admin-alert">Unterschrift fehlt. Bitte in den Einstellungen hinterlegen.</p>':''}<form id="annual-certificate-form" class="portal-record-form"><input type="hidden" name="course" value="jaehrliche-unterweisung"><label class="portal-wide">Unterwiesener Fachbereich<select name="field" required><option value="">Bitte auswählen …</option>${C.fields.map(c=>`<option value="${safe(c.id)}">${safe(c.label)}</option>`).join('')}</select></label><label class="portal-wide portal-consent annual-stage2-option"><input type="checkbox" name="annualStage2" value="yes" ${stage2Ready?'':'disabled'}><span><strong>Zusatzausbildung Stufe 2</strong><small class="portal-hint">${stage2Ready?'Auch ohne Fachbereich auswählbar. Dokumentiert die jährliche Unterweisung, keine neue Fahrerqualifizierung.':'PDF-Dienst muss noch aktualisiert werden. Bis dahin nicht auswählbar.'}</small></span></label><label>Unterweisungsdatum<input name="completedAt" type="date" value="${C.today()}" max="${C.today()}" required></label><label>Versand<select name="notification"><option value="none">Keine E-Mail</option><option value="email" ${certStatus.mailReady?'':'disabled'}>Zertifikat per E-Mail</option></select></label><label class="portal-wide" data-certificate-recipient hidden>Empfänger-E-Mail (Teilnehmer oder Firma)<input type="email" name="recipientEmail" value="${safe(p.email||'')}" maxlength="254" autocomplete="off" disabled><small class="portal-hint">Gilt nur für diesen Versand. Bitte prüfen, ob der Empfänger das Zertifikat erhalten darf.</small></label><div class="portal-wide"><button class="primary admin-preview-button" name="intent" value="preview" type="submit">PDF-Vorschau prüfen</button></div><div id="annual-certificate-preview" data-certificate-preview class="portal-wide" aria-live="polite"></div><p role="alert" class="portal-error portal-wide"></p></form></div></section>`;
+    return `<section class="cert-panel admin-section" aria-labelledby="annual-cert-heading"><button type="button" class="admin-section-heading cert-section-toggle" data-admin-disclosure="annual-certificate-section-content" aria-expanded="false" aria-controls="annual-certificate-section-content"><span class="admin-section-icon admin-gold" aria-hidden="true">↻</span><span><strong id="annual-cert-heading">Jährliche Unterweisung</strong><small>Wiederkehrende Schulungsnachweise</small></span><span class="admin-chevron" aria-hidden="true"></span></button><div id="annual-certificate-section-content" class="admin-section-body portal-disclosure-content">${state.me.role==='admin'&&!certStatus.signatureReady?'<p class="admin-alert">Unterschrift fehlt. Bitte in den Einstellungen hinterlegen.</p>':''}<form id="annual-certificate-form" class="portal-record-form"><div class="portal-wide cert-parts" data-cert-parts><fieldset class="portal-wide cert-part" data-certificate-part="Fachbereich"><div class="cert-part-head portal-wide"><strong data-part-heading>Fachbereich 1</strong><button type="button" class="secondary" data-remove-part hidden>Entfernen</button></div><input type="hidden" name="course" value="jaehrliche-unterweisung"><label class="portal-wide">Unterwiesener Fachbereich<select name="field" required><option value="">Bitte auswählen …</option>${C.fields.map(c=>`<option value="${safe(c.id)}">${safe(c.id==='gabelstapler'?'Gabelstapler':c.label)}</option>`).join('')}</select></label><label class="portal-wide portal-consent annual-stage2-option"><input type="checkbox" name="annualStage2" value="yes" ${stage2Ready?'':'disabled'}><span><strong>Zusatzausbildung Stufe 2</strong><small class="portal-hint">${stage2Ready?'Auch ohne Fachbereich auswählbar. Dokumentiert die jährliche Unterweisung, keine neue Fahrerqualifizierung.':'PDF-Dienst muss noch aktualisiert werden. Bis dahin nicht auswählbar.'}</small></span></label>${certificateNoteFields(false)}</fieldset></div><div class="portal-wide cert-batch-bar"><button type="button" class="secondary" data-add-part disabled>+ Weiteren Bereich hinzufügen</button><span data-cert-count aria-live="polite"></span></div><label>Unterweisungsdatum<input name="completedAt" type="date" value="${C.today()}" max="${C.today()}" required></label><label>Versand<select name="notification"><option value="none">Keine E-Mail</option><option value="email" ${certStatus.mailReady?'':'disabled'}>Zertifikat per E-Mail</option></select></label><label class="portal-wide" data-certificate-recipient hidden>Empfänger-E-Mail (Teilnehmer oder Firma)<input type="email" name="recipientEmail" value="${safe(p.email||'')}" maxlength="254" autocomplete="off" disabled><small class="portal-hint">Gilt nur für diesen Versand. Bitte prüfen, ob der Empfänger das Zertifikat erhalten darf.</small></label><div class="portal-wide"><button class="primary admin-preview-button" name="intent" value="preview" type="submit">PDF-Vorschau prüfen</button></div><div id="annual-certificate-preview" data-certificate-preview class="portal-wide" aria-live="polite"></div><p role="alert" class="portal-error portal-wide"></p></form></div></section>`;
   }
   function adrCertificatePanel(p){
     const C=globalThis.ABBATE_CERTIFICATES;if(!C)return '';
     const ready=certStatus.adrV1===true;
-    return `<section class="cert-panel admin-section" aria-labelledby="adr-cert-heading"><button type="button" class="admin-section-heading cert-section-toggle" data-admin-disclosure="adr-certificate-section-content" aria-expanded="false" aria-controls="adr-certificate-section-content"><span class="admin-section-icon admin-gold" aria-hidden="true">✓</span><span><strong id="adr-cert-heading">Gefahrgutunterweisung</strong><small>ADR Kapitel 1.3 · Bescheinigung</small></span><span class="admin-chevron" aria-hidden="true"></span></button><div id="adr-certificate-section-content" class="admin-section-body portal-disclosure-content">${state.me.role==='admin'&&!certStatus.signatureReady?'<p class="admin-alert">Unterschrift fehlt. Bitte in den Einstellungen hinterlegen.</p>':''}<form id="adr-certificate-form" class="portal-record-form"><input type="hidden" name="course" value="adr-unterweisung"><input type="hidden" name="proofType" value="adr"><p class="portal-wide portal-hint">Bescheinigung gemäß Kapitel 1.3 ADR / § 27 Abs. 5 GGVSEB. Keine Online-Prüfung.</p><div class="portal-wide"><strong>Geburtsdatum</strong><p>${p.birthDate?safe(p.birthDate.split('-').reverse().join('.')):'Noch nicht hinterlegt. Bei bestehenden Teilnehmern kann der Nachweis auch ohne Geburtsdatum erstellt werden.'}</p></div>${!ready?'<p class="portal-wide portal-hint">PDF-Dienst noch nicht freigegeben.</p>':''}<label>Unterweisungsdatum<input name="completedAt" type="date" value="${C.today()}" max="${C.today()}" required></label><label>Versand<select name="notification"><option value="none">Keine E-Mail</option><option value="email" ${certStatus.mailReady?'':'disabled'}>Zertifikat per E-Mail</option></select></label><label class="portal-wide" data-certificate-recipient hidden>Empfänger-E-Mail (Teilnehmer oder Firma)<input type="email" name="recipientEmail" value="${safe(p.email||'')}" maxlength="254" autocomplete="off" disabled><small class="portal-hint">Gilt nur für diesen Versand. Bitte prüfen, ob der Empfänger das Zertifikat erhalten darf.</small></label><div class="portal-wide"><button class="primary admin-preview-button" name="intent" value="preview" type="submit" ${!ready||state.me.role!=='admin'?'disabled':''}>PDF-Vorschau prüfen</button></div><div id="adr-certificate-preview" data-certificate-preview class="portal-wide" aria-live="polite"></div><p role="alert" class="portal-error portal-wide"></p></form></div></section>`;
+    return `<section class="cert-panel admin-section" aria-labelledby="adr-cert-heading"><button type="button" class="admin-section-heading cert-section-toggle" data-admin-disclosure="adr-certificate-section-content" aria-expanded="false" aria-controls="adr-certificate-section-content"><span class="admin-section-icon admin-gold" aria-hidden="true">✓</span><span><strong id="adr-cert-heading">Gefahrgutunterweisung</strong><small>ADR Kapitel 1.3 · Bescheinigung</small></span><span class="admin-chevron" aria-hidden="true"></span></button><div id="adr-certificate-section-content" class="admin-section-body portal-disclosure-content">${state.me.role==='admin'&&!certStatus.signatureReady?'<p class="admin-alert">Unterschrift fehlt. Bitte in den Einstellungen hinterlegen.</p>':''}<form id="adr-certificate-form" class="portal-record-form"><fieldset class="portal-wide cert-part" data-certificate-part=""><input type="hidden" name="course" value="adr-unterweisung"><input type="hidden" name="proofType" value="adr"><p class="portal-wide portal-hint">Bescheinigung gemäß Kapitel 1.3 ADR / § 27 Abs. 5 GGVSEB. Keine Online-Prüfung.</p><div class="portal-wide"><strong>Geburtsdatum</strong><p>${p.birthDate?safe(p.birthDate.split('-').reverse().join('.')):'Noch nicht hinterlegt. Bei bestehenden Teilnehmern kann der Nachweis auch ohne Geburtsdatum erstellt werden.'}</p></div>${!ready?'<p class="portal-wide portal-hint">PDF-Dienst noch nicht freigegeben.</p>':''}${certificateNoteFields(false)}</fieldset><label>Unterweisungsdatum<input name="completedAt" type="date" value="${C.today()}" max="${C.today()}" required></label><label>Versand<select name="notification"><option value="none">Keine E-Mail</option><option value="email" ${certStatus.mailReady?'':'disabled'}>Zertifikat per E-Mail</option></select></label><label class="portal-wide" data-certificate-recipient hidden>Empfänger-E-Mail (Teilnehmer oder Firma)<input type="email" name="recipientEmail" value="${safe(p.email||'')}" maxlength="254" autocomplete="off" disabled><small class="portal-hint">Gilt nur für diesen Versand. Bitte prüfen, ob der Empfänger das Zertifikat erhalten darf.</small></label><div class="portal-wide"><button class="primary admin-preview-button" name="intent" value="preview" type="submit" ${!ready||state.me.role!=='admin'?'disabled':''}>PDF-Vorschau prüfen</button></div><div id="adr-certificate-preview" data-certificate-preview class="portal-wide" aria-live="polite"></div><p role="alert" class="portal-error portal-wide"></p></form></div></section>`;
+  }
+  function certificateNoteFields(exam){
+    if(state.me.role!=='admin'||!certStatus.certificateNotesV1)return '';
+    const field=(name,title,hidden)=>`<label class="portal-wide cert-note" ${hidden?'hidden':''}><span>${title} <small>optional · bis 120 Zeichen</small></span><input type="text" name="${name}" maxlength="120" autocomplete="off" placeholder="Wird auf dieses PDF gedruckt" ${hidden?'disabled':''}></label>`;
+    return exam?field('certificateNote','Zusatz · Theorie',true)+field('practiceNote','Zusatz · Praxis',true):field('certificateNote','Zusatz',false);
+  }
+  function certificateParts(form){
+    return [...form.querySelectorAll('[data-certificate-part]')];
+  }
+  function certificateValues(form){
+    return certificateParts(form).map(part=>Object.fromEntries([...part.elements]
+      .filter(el=>el.name&&!el.disabled&&(el.type!=='checkbox'||el.checked)).map(el=>[el.name,el.value])));
+  }
+  function syncAnnualRequirement(current){
+    current.elements.field.required=!current.elements.annualStage2.checked;
+  }
+  function refreshCertificateParts(form){
+    const rows=certificateParts(form),annual=form.id==='annual-certificate-form';
+    if(!form.querySelector('[data-cert-parts]'))return;
+    const selectors=rows.map(row=>annual?row.elements.field:row.elements.course);
+    let count=0;
+    rows.forEach((row,i)=>{
+      row.querySelector('[data-part-heading]').textContent=row.dataset.certificatePart+' '+(i+1);
+      row.querySelector('[data-remove-part]').hidden=rows.length===1;
+      const select=selectors[i];
+      for(const opt of select.options)opt.disabled=!!opt.value&&selectors.some(other=>other!==select&&other.value===opt.value);
+      if(annual){
+        if(select.value||row.elements.annualStage2.checked)count++;
+      }else if(select.value){
+        count+=row.elements.examSelection.disabled?1:Number(row.elements.examTheory.checked)+Number(row.elements.examPractice.checked);
+      }
+    });
+    const add=form.querySelector('[data-add-part]');
+    add.disabled=rows.length>=selectors[0].options.length-(annual?0:1)||rows.some((r,i)=>!selectors[i].value&&!(annual&&r.elements.annualStage2.checked));
+    form.querySelector('[data-cert-count]').textContent=count===1?'1 PDF':count?count+' separate PDFs':'';
+  }
+  function editCertificateParts(button){
+    const form=button.form,rows=certificateParts(form);
+    if(form.dataset.busy)return;
+    if(button.hasAttribute('data-add-part')){
+      // Render a fresh row, never clone filled controls or confirmed results.
+      const fragment=document.createElement('template'),person=state.students.find(p=>p.id===selected);
+      fragment.innerHTML=form.id==='certificate-form'?certificatePanel(person):annualCertificatePanel(person);
+      const row=fragment.content.querySelector('[data-certificate-part]');
+      form.querySelector('[data-cert-parts]').append(row);
+      refreshCertificateParts(form);
+      row.querySelector('select').focus();
+    }else if(rows.length>1){
+      button.closest('[data-certificate-part]').remove();
+      refreshCertificateParts(form);
+    }
+    invalidateCertificatePreview(form);
   }
   function syncSpecialCertificate(form){
     const course=form.elements.course.value,type=form.elements.proofType;
@@ -510,6 +562,16 @@
     const showExams=!!certStatus.practiceV1&&state.me.role==='admin'&&selectedType==='theory'&&!!course&&course!=='jaehrliche-unterweisung'&&course!=='brandschutzhelfer';
     choice.hidden=!showExams;
     for(const input of choice.querySelectorAll('input'))input.disabled=!showExams;
+    const note=form.elements.certificateNote;
+    if(note){
+      const specialProof=selectedType!=='theory';
+      note.closest('label').querySelector('span').firstChild.textContent=specialProof?'Zusatz ':'Zusatz · Theorie ';
+      note.disabled=!(specialProof||showExams&&form.elements.examTheory.checked);
+      note.closest('label').hidden=note.disabled;
+      const practice=form.elements.practiceNote;
+      practice.disabled=!(showExams&&form.elements.examPractice.checked);
+      practice.closest('label').hidden=practice.disabled;
+    }
     form.querySelector('[data-special-details]').hidden=selectedType==='theory';
     for(const row of form.querySelectorAll('[data-special]')){
       const enabled=row.dataset.special.split(' ').includes(selectedType);row.hidden=!enabled;
@@ -518,6 +580,7 @@
   }
   function invalidateCertificatePreview(form){
     const target=form.querySelector('[data-certificate-preview]');
+    const alert=form.querySelector('[role="alert"]');if(alert)alert.textContent='';
     if(!target?.hasAttribute('data-abbate-update-block'))return;
     if(certificatePreviewOwner===form){certificateDraft=null;certificatePreviewReady=false;previewSequence++;certificatePreviewOwner=null;}
     const stage=target.querySelector('.admin-preview-stage');
@@ -531,41 +594,75 @@
     const confirmed=target.querySelector('[name="certificateConfirmed"]');if(confirmed)confirmed.checked=false;
     target.querySelectorAll('.admin-certificate-actions button').forEach(button=>button.disabled=true);
   }
+  async function planCertificates(drafts,issuing){
+    // Re-read before writing. A stored pass may be reused, an issued PDF must never be replaced.
+    const snapshot=await B.state(),person=snapshot.students.find(p=>p.id===drafts[0].student);
+    if(!person||person.name!==drafts[0].name||snapshot.me?.id!==state.me.id||snapshot.me.school!==state.me.school||
+      (issuing&&snapshot.me.role!=='admin'))throw Error('Teilnehmer oder Anmeldung wurde geändert. Bitte neu laden.');
+    const records=M.recordsFor(snapshot,person.id);
+    const plan=drafts.map(item=>{
+      M.addCompletion({students:snapshot.students,completions:[],audit:[]},item,uuid());
+      const matches=records.filter(r=>r.kind===item.kind&&r.title===item.title&&r.completedAt===item.completedAt);
+      if(matches.length>1||matches.some(r=>r.outcome!==item.outcome))throw Error(item.title+' – vorhandene Einträge im Schulungspass prüfen.');
+      const existing=matches[0];
+      if(existing&&!issuing)throw Error(item.title+' ist bereits im Schulungspass gespeichert.');
+      return {item,existing,reissue:false};
+    });
+    const ids=plan.filter(p=>p.existing).map(p=>p.existing.id);
+    if(ids.length){
+      const result=await certCall({action:'list',ids});
+      if(!Array.isArray(result?.certificates))throw Error('Bestehende Zertifikate konnten nicht geprüft werden.');
+      for(const row of plan){
+        const stored=result.certificates.find(c=>c.completion_id===row.existing?.id);
+        if(!stored)continue;
+        if(!stored.invalidated_at)throw Error(row.item.title+' ist bereits ausgestellt. Bitte aus der Auswahl entfernen oder das vorhandene PDF öffnen.');
+        if(certRecords.get(row.existing.id)?.invalidated_at!==stored.invalidated_at)throw Error('Zertifikatsstatus geändert. Bitte neu laden.');
+        row.reissue=true;
+      }
+    }
+    return plan;
+  }
+  function certificateOptions(d){
+    return {expectedName:d.name,expectedTitle:d.title,expectedStudent:d.student,expectedDate:d.completedAt,
+      certificateNote:d.certificateNote||'',...(d.template?{template:d.template,details:d.details,theory:d.theory,practice:d.practice}:{}),
+      ...(d.examType?{examType:d.examType}:{})};
+  }
   async function showCertificate(form,draft){
+    const all=[draft,...(draft.additional||[])],multiple=all.length>1;
+    const direct=all.some(d=>d.template||d.certificateNote);
+    const mailCount=globalThis.ABBATE_CERTIFICATES.deliveryGroups(all).length;
+    const titles=all.map(d=>'<li>'+safe(d.title)+(d.certificateNote?'<small>Zusatz: '+safe(d.certificateNote)+'</small>':'')+'</li>').join('');
+    const summary=multiple||direct?'<ul class="cert-print-list">'+titles+'</ul>':'';
     const target=form.querySelector('[data-certificate-preview]');
     if(certificatePreviewOwner&&certificatePreviewOwner!==form)invalidateCertificatePreview(certificatePreviewOwner);
     certificatePreviewOwner=form;
     const sequence=++previewSequence;certificatePreviewReady=false;
     const marker=JSON.stringify(draft);certificateDraft=marker;
     target.setAttribute('data-abbate-update-block','');
-    target.innerHTML=`<div class="cert-review"><div class="admin-preview-status"><strong>PDF-Vorschau</strong><span>Noch nicht ausgestellt</span></div><div id="${form.id}-preview-stage" class="admin-preview-stage" data-preview-state="loading"><p class="admin-preview-message" role="status">PDF wird geladen …</p><button type="button" class="admin-preview-thumbnail" data-cert-viewer-open aria-haspopup="dialog" aria-label="PDF-Vorschau vergrößern" hidden><canvas class="admin-pdf-canvas" role="img" aria-label="Zertifikatsvorschau mit Unterschrift" hidden></canvas><span class="admin-preview-tap"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg>Antippen zum Vergrößern</span></button></div><dialog class="admin-certificate-viewer" aria-label="Große PDF-Vorschau"><header class="admin-viewer-header"><div><strong>PDF-Vorschau</strong><small>Noch nicht ausgestellt</small></div><div class="admin-viewer-tools"><button type="button" class="admin-viewer-mode" data-cert-viewer-mode hidden>Original-PDF</button><button type="button" class="admin-viewer-close" data-cert-viewer-close aria-label="Vorschau schließen" autofocus><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div></header><div class="admin-viewer-page" data-mode="original"><div class="admin-viewer-original"><canvas class="admin-pdf-canvas" role="img" aria-label="Originale Zertifikatsvorschau"></canvas></div><article class="admin-viewer-paper" aria-label="Mobile Leseansicht der PDF-Vorschau"><div class="admin-paper-frame"><div class="admin-paper-brand"><canvas data-pdf-logo role="img" aria-label="Fahrschullogo"></canvas><p data-pdf-text="school"></p></div><div class="admin-paper-title"><h2>Zertifikat</h2><p data-pdf-text="subtitle"></p></div><div class="admin-paper-content"><p data-pdf-text="intro"></p><h3 data-pdf-text="name"></h3><p data-pdf-text="statement"></p><strong data-pdf-text="subject"></strong><p class="admin-paper-standard" data-pdf-text="standard"></p><p data-pdf-text="date"></p><p class="admin-paper-note" data-pdf-text="note"></p></div><div class="admin-paper-signoff"><div><span data-pdf-text="signedDate"></span><strong data-pdf-date-label></strong></div><div><canvas data-pdf-signature role="img" aria-label="Unterschrift aus der PDF-Vorschau"></canvas><strong>Andreas Abbate</strong><small data-pdf-signer-role></small></div></div><div class="admin-paper-footer"><span data-pdf-text="footer"></span><small>Mobile Leseansicht · Original-PDF unverändert</small></div></div></article></div></dialog><div class="cert-review-summary"><strong>${draft.notification==='email'?'Empfänger: '+safe(draft.email):'Ohne E-Mail-Versand'}</strong></div><label class="portal-consent"><input type="checkbox" name="certificateConfirmed" value="yes"> <span>${draft.template?'Ich bestätige die tatsächlich durchgeführte Schulung, die angegebenen Personendaten und alle bescheinigten Inhalte.':draft.kind==='instruction'?'Ich bestätige die tatsächlich durchgeführte jährliche Unterweisung und die Teilnahme.':draft.additional?.length?'Ich bestätige die tatsächlich bestandene Theorie- und Praxisprüfung.':draft.examType==='practice'?'Ich bestätige die tatsächlich bestandene Praxisprüfung.':'Ich bestätige die bestandene Theorieprüfung.'}</span></label><div class="admin-certificate-actions">${state.me.role==='admin'?'<button class="primary" name="intent" value="issue" type="submit" disabled>Zertifikat ausstellen'+(draft.notification==='email'?' und versenden':'')+'</button>':''}${draft.template?'':'<button class="secondary" name="intent" value="save" type="submit">Nur Nachweis speichern</button>'}</div></div>`;
+    target.innerHTML=`<div class="cert-review"><div class="admin-preview-status"><strong>PDF-Vorschau</strong><span>Noch nicht ausgestellt</span></div><div id="${form.id}-preview-stage" class="admin-preview-stage" data-preview-state="loading"><p class="admin-preview-message" role="status">PDF wird geladen …</p><button type="button" class="admin-preview-thumbnail" data-cert-viewer-open aria-haspopup="dialog" aria-label="PDF-Vorschau vergrößern" hidden><canvas class="admin-pdf-canvas" role="img" aria-label="Zertifikatsvorschau mit Unterschrift" hidden></canvas><span class="admin-preview-tap"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg>Antippen zum Vergrößern</span></button></div><dialog class="admin-certificate-viewer" aria-label="Große PDF-Vorschau"><header class="admin-viewer-header"><div><strong>PDF-Vorschau</strong><small>Noch nicht ausgestellt</small></div><div class="admin-viewer-tools"><button type="button" class="admin-viewer-mode" data-cert-viewer-mode hidden>Original-PDF</button><button type="button" class="admin-viewer-close" data-cert-viewer-close aria-label="Vorschau schließen" autofocus><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div></header><div class="admin-viewer-page" data-mode="original"><div class="admin-viewer-original"><canvas class="admin-pdf-canvas" role="img" aria-label="Originale Zertifikatsvorschau"></canvas></div><article class="admin-viewer-paper" aria-label="Mobile Leseansicht der PDF-Vorschau"><div class="admin-paper-frame"><div class="admin-paper-brand"><canvas data-pdf-logo role="img" aria-label="Fahrschullogo"></canvas><p data-pdf-text="school"></p></div><div class="admin-paper-title"><h2>Zertifikat</h2><p data-pdf-text="subtitle"></p></div><div class="admin-paper-content"><p data-pdf-text="intro"></p><h3 data-pdf-text="name"></h3><p data-pdf-text="statement"></p><strong data-pdf-text="subject"></strong><p class="admin-paper-standard" data-pdf-text="standard"></p><p data-pdf-text="date"></p><p class="admin-paper-note" data-pdf-text="note"></p></div><div class="admin-paper-signoff"><div><span data-pdf-text="signedDate"></span><strong data-pdf-date-label></strong></div><div><canvas data-pdf-signature role="img" aria-label="Unterschrift aus der PDF-Vorschau"></canvas><strong>Andreas Abbate</strong><small data-pdf-signer-role></small></div></div><div class="admin-paper-footer"><span data-pdf-text="footer"></span><small>Mobile Leseansicht · Original-PDF unverändert</small></div></div></article></div></dialog><div class="cert-review-summary">${summary}<strong>${draft.notification==='email'?(mailCount===1?'1 E-Mail an ':mailCount+' E-Mails an ')+safe(draft.email):'Ohne E-Mail-Versand'}</strong></div><label class="portal-consent"><input type="checkbox" name="certificateConfirmed" value="yes"> <span>${multiple?'Ich bestätige für alle aufgeführten Nachweise die Personendaten, die tatsächlichen Abschlüsse und alle Zusätze.':draft.template?'Ich bestätige die tatsächlich durchgeführte Schulung, die angegebenen Personendaten und alle bescheinigten Inhalte.':draft.kind==='instruction'?'Ich bestätige die tatsächlich durchgeführte jährliche Unterweisung und die Teilnahme.':draft.examType==='practice'?'Ich bestätige die tatsächlich bestandene Praxisprüfung.':'Ich bestätige die bestandene Theorieprüfung.'}</span></label><div class="admin-certificate-actions">${state.me.role==='admin'?'<button class="primary" name="intent" value="issue" type="submit" disabled>'+(multiple?all.length+' Zertifikate ausstellen':'Zertifikat ausstellen')+(draft.notification==='email'?' und versenden':'')+'</button>':''}${direct?'':'<button class="secondary" name="intent" value="save" type="submit">'+(multiple?'Nur Nachweise speichern':'Nur Nachweis speichern')+'</button>'}</div></div>`;
     const stage=target.querySelector('.admin-preview-stage'),message=stage.querySelector('.admin-preview-message'),canvas=stage.querySelector('canvas'),issue=target.querySelector('[value="issue"]');
     const current=()=>target.isConnected&&certificateDraft===marker&&sequence===previewSequence&&stage.isConnected;
     if(state.me.role!=='admin'||!certStatus.signatureReady){
       stage.dataset.previewState='unavailable';message.textContent=state.me.role!=='admin'?'Zertifikate werden durch einen Administrator ausgestellt.':'Für die PDF-Vorschau fehlt die hinterlegte Unterschrift.';return;
     }
     try{
-      const data=await certCall({action:'preview',school:state.me.school,participantId:draft.student,label:draft.label,field:draft.field,completedAt:draft.completedAt,...(draft.template?{template:draft.template,details:draft.details,theory:draft.theory,practice:draft.practice}:{}),...(draft.examType?{examType:draft.examType}:{})});
-      if(!current())return;
-      if(data?.draft!==true||!data.pdf)throw Error('Keine signierte PDF-Vorschau erhalten.');
-      const bytes=Uint8Array.from(atob(data.pdf),x=>x.charCodeAt(0));
-      message.textContent='PDF wird angezeigt …';
-      await renderCertificateCanvas(canvas,bytes);
-      if(!current())return;
-      for(const extra of draft.additional||[]){
-        const second=await certCall({action:'preview',school:state.me.school,participantId:extra.student,label:extra.label,field:extra.field,completedAt:extra.completedAt,examType:extra.examType});
+      for(const [index,item] of all.entries()){
+        message.textContent='PDF '+(index+1)+' von '+all.length+' wird geladen …';
+        const data=await certCall({action:'preview',school:state.me.school,participantId:item.student,label:item.label,field:item.field,completedAt:item.completedAt,...certificateOptions(item)});
         if(!current())return;
-        if(second?.draft!==true||!second.pdf)throw Error('Keine Praxis-PDF-Vorschau erhalten.');
-        const button=target.querySelector('[data-cert-viewer-open]').cloneNode(true);
-        const secondCanvas=button.querySelector('canvas');
-        button.setAttribute('aria-label','Praxis-Zertifikat vergrößern');
-        button.querySelector('.admin-preview-tap').textContent='Praxisprüfung · Vergrößern';
-        stage.append(button);
-        await renderCertificateCanvas(secondCanvas,Uint8Array.from(atob(second.pdf),x=>x.charCodeAt(0)));
+        if(data?.draft!==true||!data.pdf)throw Error('Keine signierte PDF-Vorschau erhalten.');
+        const bytes=Uint8Array.from(atob(data.pdf),x=>x.charCodeAt(0));
+        const original=target.querySelector('[data-cert-viewer-open]');
+        const button=index?original.cloneNode(true):original;
+        if(index)stage.append(button);
+        button.setAttribute('aria-label',item.title+' vergrößern');
+        if(multiple)button.querySelector('.admin-preview-tap').textContent=item.title+' · Vergrößern';
+        const canvas=button.querySelector('canvas');
+        await renderCertificateCanvas(canvas,bytes);
         if(!current())return;
-        secondCanvas.hidden=false;button.hidden=false;
-        target.querySelector('.admin-preview-tap').textContent='Theorieprüfung · Vergrößern';
+        canvas.hidden=false;
       }
+      for(const thumbnail of target.querySelectorAll('[data-cert-viewer-open]'))thumbnail.hidden=false;
       stage.dataset.previewState='ready';canvas.hidden=false;message.hidden=true;
       target.querySelector('[data-cert-viewer-open]').hidden=false;
       certificatePreviewReady=true;
@@ -1192,48 +1289,62 @@
         const person=state.students.find(p=>p.id===selected);
         if(form.id==='annual-certificate-form'&&values.annualStage2==='yes'&&certStatus.annualStage2V1!==true)throw Error('Zusatzausbildung Stufe 2: PDF-Dienst noch nicht freigegeben.');
         if(form.id==='adr-certificate-form'&&(!certStatus.adrV1||state.me.role!=='admin'))throw Error('ADR-Nachweis noch nicht freigegeben.');
-        const drafts=C.prepareSelection(person,values);
+        const drafts=C.prepareBatch(person,values,certificateValues(form));
+        const error=form.querySelector('[role="alert"]');if(error)error.textContent='';
         const draft=drafts.length===1?drafts[0]:{...drafts[0],additional:drafts.slice(1)};
         if(drafts.some(d=>d.examType==='practice')&&(state.me.role!=='admin'||!certStatus.practiceV1))throw Error('Praxisnachweise erfordern Administratorrechte.');
-        if(!['save','issue'].includes(submit?.value)){await showCertificate(form,draft);return;}
+        if(!['save','issue'].includes(submit?.value)){
+          const existingRecords=M.recordsFor(state,draft.student);
+          for(const d of drafts){
+            const r=existingRecords.find(r=>r.kind===d.kind&&r.title===d.title&&r.completedAt===d.completedAt);
+            const stored=r&&certRecords.get(r.id);
+            if(stored&&!stored.invalidated_at)throw Error(d.title+' ist bereits ausgestellt. Bitte aus der Auswahl entfernen oder das vorhandene PDF öffnen.');
+          }
+          await showCertificate(form,draft);return;
+        }
         if(certificatePreviewOwner!==form||certificateDraft!==JSON.stringify(draft)||values.certificateConfirmed!=='yes')throw Error('Bitte die aktuelle Vorschau und den tatsächlichen Abschluss ausdrücklich bestätigen.');
         const issuing=submit.value==='issue';
-        if(draft.template&&!issuing)throw Error('Bitte diesen Nachweis direkt als PDF ausstellen.');
+        if((draft.template&&!issuing)||(!issuing&&drafts.some(d=>d.template||d.certificateNote)))throw Error('Bitte diesen Nachweis direkt als PDF ausstellen.');
         if(issuing&&(state.me.role!=='admin'||!certStatus.signatureReady||!certificatePreviewReady))throw Error('Ausstellung noch nicht freigegeben.');
         if(issuing&&draft.notification==='email'&&!certStatus.mailReady)throw Error('E-Mail-Versand nicht eingerichtet.');
-        if(issuing&&!confirm('Zertifikat für '+draft.name+' ausstellen'+(draft.notification==='email'?' und an '+draft.email+' senden (bei bereits versendeten Nachweisen ggf. erneut)':'')+'?'))return;
-        if(drafts.length>1){
-          const completed=[],problems=[];
-          for(const item of drafts){
-            try{
-              const existing=M.recordsFor(state,selected).find(r=>!r.revokedAt&&r.kind===item.kind&&r.outcome===item.outcome&&r.title===item.title&&r.completedAt===item.completedAt);
-              M.addCompletion({students:state.students,completions:[],audit:[]},item,uuid());
-              const id=existing?.id||await B.addCompletion(item);
-              if(issuing){const result=await certCall({action:'issue',completionId:id,confirmed:true,reissue:!!certRecords.get(id)?.invalidated_at});completed.push({id,mailStatus:result.mailStatus});}
-              else completed.push({id});
-            }catch(e){problems.push(item.title+': '+e.message);}
+        const groups=C.deliveryGroups(drafts),send=issuing&&draft.notification==='email';
+        const quantity=drafts.length===1?'1 Zertifikat':drafts.length+' Zertifikate';
+        const delivery=send?' und '+groups.length+(groups.length===1?' E-Mail':' E-Mails')+' an '+draft.email+' senden':'';
+        if(issuing&&!confirm(quantity+' für '+draft.name+' ausstellen'+delivery+'?\n\n'+drafts.map(d=>d.title+(d.certificateNote?' – Zusatz: '+d.certificateNote:'')).join('\n')))return;
+        form.inert=true;
+        const feedback=form.querySelector('[role="alert"]');
+        const plan=await planCertificates(drafts,issuing);
+        if(!form.isConnected||certificatePreviewOwner!==form||certificateDraft!==JSON.stringify(draft))throw Error('Bitte die aktuelle Vorschau erneut prüfen.');
+        const completed=new Map(),problems=[];
+        for(const {item,existing,reissue} of plan){
+          feedback.textContent=(issuing?'Ausstellung ':'Speichern ')+(completed.size+1)+' / '+drafts.length+' · '+item.title;
+          try{
+            const id=existing?.id||await B.addCompletion(item);
+            if(!id)throw Error('Nachweis konnte nicht bestätigt werden.');
+            if(issuing)await certCall({action:'issue',completionId:id,confirmed:true,reissue,...certificateOptions(item)});
+            completed.set(item,id);
+          }catch(e){
+            problems.push(item.title+' – '+e.message+' Bitte vor dem Wiederholen den Schulungspass prüfen.');
+            break;
           }
-          let msg=issuing?completed.length+' von 2 Zertifikaten ausgestellt.':completed.length+' von 2 Nachweisen gespeichert.';
-          if(issuing&&draft.notification==='email'&&completed.length===2){
-            try{const sent=await certCall({action:'mail_batch',completionIds:completed.map(x=>x.id),confirmed:true,email:draft.email,alternateRecipient:draft.alternateRecipient===true,resend:completed.some(x=>x.mailStatus!=='not_sent')});msg+=' '+mailFeedback(sent);}
-            catch(e){problems.push('Gemeinsamer Versand: '+e.message);}
-          }else if(issuing&&draft.notification==='email')msg+=' Kein gemeinsamer Versand; bitte fehlenden Nachweis prüfen.';
-          if(problems.length)msg+=' '+problems.join(' ');
-          await load();admin();notice(msg);certificateDraft=null;return;
         }
-        const existing=M.recordsFor(state,selected).find(r=>!r.revokedAt&&r.kind===draft.kind&&r.outcome===draft.outcome&&r.title===draft.title&&r.completedAt===draft.completedAt);
-        if(existing&&!issuing)throw Error('Dieser Nachweis ist bereits im Schulungspass gespeichert.');
-        if(draft.template&&existing&&certRecords.has(existing.id)&&!certRecords.get(existing.id).invalidated_at)throw Error('Dieses Zertifikat ist bereits ausgestellt. Bitte das bestehende PDF öffnen; für eine Korrektur muss der alte Nachweis widerrufen werden.');
-        M.addCompletion({students:state.students,completions:[],audit:[]},draft,uuid());
-        const id=existing?.id||await B.addCompletion(draft);
-        if(!issuing){await load();admin();notice('Nachweis gespeichert. Keine E-Mail versendet.');return;}
-        let msg;
-        try{
-          const result=await certCall({action:'issue',completionId:id,confirmed:true,reissue:!!certRecords.get(id)?.invalidated_at,...(draft.template?{template:draft.template,details:draft.details,theory:draft.theory,practice:draft.practice}:{})});
-          msg='Zertifikat ausgestellt. '+mailLabel(result.mailStatus);
-          if(draft.notification==='email'){const sent=await certCall({action:'mail',completionId:id,confirmed:true,email:draft.email,alternateRecipient:draft.alternateRecipient===true,resend:result.mailStatus!=='not_sent'});msg='Zertifikat ausgestellt. '+mailFeedback(sent);}
-        }catch(e){msg='Nachweis gespeichert. Zertifikatsaktion: '+e.message;}
-        await load();admin();notice(msg);certificateDraft=null;
+        let msg=issuing?completed.size+' von '+drafts.length+' Zertifikaten ausgestellt.':completed.size+' von '+drafts.length+' Nachweisen gespeichert.';
+        if(completed.size===1&&drafts.length===1)msg=issuing?'Zertifikat ausgestellt.':'Nachweis gespeichert.';
+        if(!send||problems.length)msg+=' Keine E-Mail versendet.';
+        else{
+          for(const group of groups){
+            const ids=group.map(d=>completed.get(d)),id=ids[0];
+            const recipient={alternateRecipient:draft.alternateRecipient===true,resend:false};
+            try{
+              const sent=ids.length===2
+                ?await certCall({action:'mail_batch',completionIds:ids,confirmed:true,email:draft.email,...recipient})
+                :await certCall({action:'mail',completionId:id,confirmed:true,email:draft.email,...recipient});
+              msg+=' '+(groups.length>1?(group[0].field||group[0].label)+' – ':'')+mailFeedback(sent);
+            }catch(e){problems.push((group[0].field||group[0].label)+' – Versand prüfen. '+e.message);}
+          }
+        }
+        invalidateCertificatePreview(form);
+        await load();admin();notice([msg,...problems].join(' '));
       }
       else if(form.id==='record-form'){
         if(values.kind==='annual_instruction'){
@@ -1250,10 +1361,10 @@
         const input=form.querySelector('[name="email"]');
         showRegistrationEmailProblem(input,emailProblem);input.focus();return;
       }
-      const msg=['invalid_registration_name','invalid_participant_origin','learner_login'].includes(error?.code)||form.id==='admin-name-form'?error.message:B.message(error);
+      const msg=(form.querySelector('[data-certificate-preview]')&&error?.constructor===Error)||['invalid_registration_name','invalid_participant_origin','learner_login'].includes(error?.code)||form.id==='admin-name-form'?error.message:B.message(error);
       const el=form.querySelector('[role="alert"]');if(el)el.textContent=msg;notice(msg);
     }
-    finally{delete form.dataset.busy;form.removeAttribute('aria-busy');if(submit)submit.disabled=['certificate-form','annual-certificate-form','adr-certificate-form'].includes(form.id)&&submit.value==='issue'&&!certificatePreviewReady;if(form.id==='login-form'||form.id==='register-form')syncAuthNavigation();}
+    finally{if(form.inert)form.inert=false;delete form.dataset.busy;form.removeAttribute('aria-busy');if(submit)submit.disabled=['certificate-form','annual-certificate-form','adr-certificate-form'].includes(form.id)&&submit.value==='issue'&&!certificatePreviewReady;if(form.id==='login-form'||form.id==='register-form')syncAuthNavigation();}
   });
   root.addEventListener('keydown',event=>{
     if(event.key==='Escape'&&event.target.closest('#account-picker')&&window.matchMedia('(max-width:700px)').matches){
@@ -1278,7 +1389,7 @@
       form.querySelector('button[type=submit]').textContent='Einloggen';
     }
   });
-  root.addEventListener('input',event=>{if(event.target.name==='email'&&event.target.closest('#register-form')){showRegistrationEmailProblem(event.target,'');return;}if(event.target.name==='recipientEmail'&&event.target.closest('#certificate-form,#annual-certificate-form,#adr-certificate-form')){invalidateCertificatePreview(event.target.closest('#certificate-form,#annual-certificate-form,#adr-certificate-form'));return;}if(view==='admin'&&state?.me?.role==='admin'&&event.target.id==='payment-overview-search'){paymentQuery=event.target.value;refreshPaymentOverview();return;}if(event.target.id==='exam-search'){examPage=0;renderExamOverview();return;}if(['cert-overview-search','completion-overview-search'].includes(event.target.id)){renderCertificateOverview();return;}if(view==='admin'&&event.target.id==='account-search'){const input=event.target;let autofilled=false;try{autofilled=input.matches?.(':autofill')===true;}catch{}if(autofilled||('activeElement' in document&&document.activeElement!==input)){input.value=search;return;}search=input.value;document.querySelector('#account-list').innerHTML=peopleList();}});
+  root.addEventListener('input',event=>{if(event.target.name==='email'&&event.target.closest('#register-form')){showRegistrationEmailProblem(event.target,'');return;}if(['recipientEmail','certificateNote','practiceNote'].includes(event.target.name)&&event.target.closest('#certificate-form,#annual-certificate-form,#adr-certificate-form')){invalidateCertificatePreview(event.target.closest('#certificate-form,#annual-certificate-form,#adr-certificate-form'));return;}if(view==='admin'&&state?.me?.role==='admin'&&event.target.id==='payment-overview-search'){paymentQuery=event.target.value;refreshPaymentOverview();return;}if(event.target.id==='exam-search'){examPage=0;renderExamOverview();return;}if(['cert-overview-search','completion-overview-search'].includes(event.target.id)){renderCertificateOverview();return;}if(view==='admin'&&event.target.id==='account-search'){const input=event.target;let autofilled=false;try{autofilled=input.matches?.(':autofill')===true;}catch{}if(autofilled||('activeElement' in document&&document.activeElement!==input)){input.value=search;return;}search=input.value;document.querySelector('#account-list').innerHTML=peopleList();}});
   root.addEventListener('change',async event=>{
     if(event.target.name==='participantOrigin'){syncParticipantOrigin(event.target.form);return;}
     if(view!=='admin'||!B.isStaff(state.me))return;
@@ -1293,17 +1404,23 @@
     if(['cert-overview-filter','cert-overview-origin','completion-overview-origin','completion-overview-kind','completion-overview-outcome','completion-overview-from','completion-overview-to'].includes(event.target.id)){renderCertificateOverview();return;}
     if(event.target.closest('#certificate-form,#annual-certificate-form,#adr-certificate-form')&&['course','field','annualStage2','completedAt','notification','recipientEmail','proofType','birthDate','birthPlace','company','location','department','theoryConfirmed','practiceConfirmed','examTheory','examPractice'].includes(event.target.name)){
       const current=event.target.closest('#certificate-form,#annual-certificate-form,#adr-certificate-form');
-      if(current.id==='certificate-form'){
-        if(event.target.name==='course'){current.elements.examTheory.checked=true;current.elements.examPractice.checked=false;}
-        syncSpecialCertificate(current);
+      const part=event.target.closest('[data-certificate-part]');
+      if(part){
+        if(['course','proofType','field'].includes(event.target.name)){
+          for(const input of part.querySelectorAll('.cert-note input,input[type="checkbox"]:not([name="annualStage2"])')){
+            if(input.type==='checkbox')input.checked=false;else input.value='';
+          }
+        }
+        if(current.id==='certificate-form')syncSpecialCertificate(part);
+        if(current.id==='annual-certificate-form')syncAnnualRequirement(part);
+        refreshCertificateParts(current);
       }
       const mail=current.elements.notification.value==='email';
       current.querySelector('[data-certificate-recipient]').hidden=!mail;
       current.elements.recipientEmail.disabled=!mail;
       current.elements.recipientEmail.required=mail;
-      if(current.id==='annual-certificate-form')current.elements.field.required=!current.elements.annualStage2.checked;
       const values=Object.fromEntries(new FormData(current));
-      try{const ds=globalThis.ABBATE_CERTIFICATES.prepareSelection(state.students.find(p=>p.id===selected),values);if(certificatePreviewOwner===current&&certificateDraft===JSON.stringify(ds.length===1?ds[0]:{...ds[0],additional:ds.slice(1)}))return;}catch{}
+      try{const ds=globalThis.ABBATE_CERTIFICATES.prepareBatch(state.students.find(p=>p.id===selected),values,certificateValues(current));if(certificatePreviewOwner===current&&certificateDraft===JSON.stringify(ds.length===1?ds[0]:{...ds[0],additional:ds.slice(1)}))return;}catch{}
       invalidateCertificatePreview(current);
       return;
     }
@@ -1316,6 +1433,8 @@
     if(event.target.id==='record-kind'){const title=document.querySelector('#record-form [name="title"]');title.maxLength=event.target.value==='annual_instruction'?176:200;const outcome=document.querySelector('#record-outcome');outcome.querySelector('[value="attended"]').disabled=event.target.value==='exam';if(event.target.value==='exam'&&outcome.value==='attended')outcome.value='passed';}
   });
   root.addEventListener('click',async event=>{
+    const editPart=event.target.closest('button[data-add-part],button[data-remove-part]');
+    if(editPart){editCertificateParts(editPart);return;}
     const authChoice=event.target.closest('button[data-auth-view]');
     if(authChoice){if(!authChoice.disabled)selectAuthView(authChoice.dataset.authView);return;}
     const issue=event.target.closest('[data-learner-issue]');
@@ -1431,7 +1550,12 @@
         const override=alternateRecipient||confirm('Empfängeradresse manuell geprüft? OK: Auch ohne E-Mail-Bestätigung ausdrücklich an diese Adresse versenden. Abbrechen: Nur an eine bestätigte Konto-E-Mail senden.');
         payload={...payload,email:recipient,alternateRecipient:override,resend:!!resend,...(pair?{completionIds:[id,pair.id]}:{})};
       }else if(action==='issue'){
-        if(!person||!confirm((stored?.invalidated_at?'Zertifikat neu ausstellen':'Zertifikat ausstellen')+' für '+person.name+'?'))return;
+        if(!person)return;
+        const note=certStatus.certificateNotesV1?prompt(record.title+'\nOptionaler Zusatz auf dem PDF (max. 120 Zeichen).'+(stored?.invalidated_at?' Frühere Zusätze bei Bedarf neu eingeben.':''),''):'';
+        if(note===null)return;
+        if(note.length>120){notice('Bitte den Zusatz auf 120 Zeichen kürzen.');return;}
+        if(!confirm((stored?.invalidated_at?'Zertifikat neu ausstellen':'Zertifikat ausstellen')+' für '+person.name+'?\n'+record.title+'\n'+(note.trim()?'Zusatz: '+note.trim():'Ohne Zusatz')))return;
+        Object.assign(payload,{expectedStudent:person.id,expectedName:person.name,expectedTitle:record.title,expectedDate:record.completedAt,certificateNote:note.trim()});
         payload.reissue=!!stored?.invalidated_at;
       }
       certButton.disabled=true;

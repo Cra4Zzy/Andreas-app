@@ -81,6 +81,28 @@ async function main(){
    assert.ok(movements.some(m=>m.text==='Teleskopmaschinen'));
    assert.ok(movements.some(m=>m.text.includes('308-009')));
  }
- console.log('46 PDF generation cases passed; synthetic data, no issuance or mail.');
+ const note='Der Teilnehmer darf ausschließlich unter Aufsicht fahren.';
+ for(const draft of [true,false]){
+   for(const [label,field,template,practice] of [
+     ['Krane',null,null,false],[C.fields[0].label,null,null,true],
+     ['Jährliche Unterweisung','Krane',null,false],
+     ...[...Object.values(C.templates),C.adr].map(t=>[t.label,null,t,false])
+   ]){
+     movements.length=0;
+     const bytes=await S.createPDF(p.name,label,record,signature,draft,field,template,v,practice,note);
+     const pdf=await PDFDocument.load(bytes);
+     assert.equal(pdf.getPageCount(),1);
+     assert.equal(movements.filter(m=>m.text==='Zusatz: '+note).length,1);
+     assert.ok(movements.some(m=>m.text.includes(draft?'Noch nicht ausgestellt':record.reference)));
+   }
+ }
+ for(const bad of ['X'.repeat(121),'\n','\u202e','🚧',123]){
+   await assert.rejects(S.createPDF(p.name,'Krane',record,signature,true,null,null,{},false,bad),/Zusatz/);
+ }
+ movements.length=0;
+ const twoLines='Weg nur unter Aufsicht und mit Einweisung befahren. '.repeat(2).trim();
+ await S.createPDF(p.name,'Krane',record,signature,false,null,null,{},false,twoLines);
+ assert.equal(movements.filter(m=>[184,169].includes(m.y)).map(m=>m.text).join(' '),'Zusatz: '+twoLines);
+ console.log('Certificate PDFs passed with and without additions. Synthetic data only.');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

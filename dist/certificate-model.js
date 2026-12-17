@@ -82,6 +82,33 @@
     if(!drafts.length)throw Error('Bitte mindestens eine bestandene Prüfung auswählen.');
     return drafts;
   }
+  // Only the date and delivery are common. No proof, assessment or printed note is inherited.
+  function prepareBatch(person,shared,parts,asOf=today()){
+    if(!Array.isArray(parts)||!parts.length)throw Error('Bitte einen Bereich auswählen.');
+    const seen=new Set(),drafts=[];
+    for(const part of parts){
+      const selection=prepareSelection(person,{...part,completedAt:shared.completedAt,notification:shared.notification,recipientEmail:shared.recipientEmail},asOf);
+      for(const d of selection){
+        if(seen.has(d.title))throw Error(d.title+' ist doppelt ausgewählt.');
+        seen.add(d.title);
+        const raw=d.examType==='practice'?part.practiceNote:part.certificateNote;
+        if(raw!==undefined&&(typeof raw!=='string'||raw.length>120||/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(raw)))throw Error('Bitte einen einzeiligen Zusatz mit bis zu 120 Zeichen eingeben.');
+        const certificateNote=(raw||'').trim().replace(/ +/g,' ');
+        drafts.push(certificateNote?Object.freeze({...d,certificateNote}):d);
+      }
+    }
+    return drafts;
+  }
+  // Existing joint delivery is reserved for a theory/practice pair in one subject.
+  function deliveryGroups(drafts){
+    const groups=new Map();
+    for(const d of drafts){
+      const key=d.kind==='exam'?d.course:d.title;
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(d);
+    }
+    return [...groups.values()];
+  }
   function nextDue(date){
     if(!dateOK(date))throw Error('Ungültiges Unterweisungsdatum.');
     const [y,m,d]=date.split('-').map(Number),last=new Date(Date.UTC(y+1,m,0)).getUTCDate();
@@ -99,5 +126,5 @@
     }
     return [...latest.values()].map(r=>({...r,due:nextDue(r.completedAt)})).map(r=>({...r,days:(Date.parse(r.due+'T00:00:00Z')-Date.parse(asOf+'T00:00:00Z'))/86400000})).filter(r=>r.days<=windowDays).sort((a,b)=>a.due.localeCompare(b.due));
   }
-  const api=Object.freeze({courses,fields,annualSubjects,annualField,today,prepare,prepareSelection,nextDue,reminders,templates,adr,specialRecord});if(typeof module!=='undefined'&&module.exports)module.exports=api;root.ABBATE_CERTIFICATES=api;
+  const api=Object.freeze({courses,fields,annualSubjects,annualField,today,prepare,prepareSelection,prepareBatch,deliveryGroups,nextDue,reminders,templates,adr,specialRecord});if(typeof module!=='undefined'&&module.exports)module.exports=api;root.ABBATE_CERTIFICATES=api;
 })(globalThis);
