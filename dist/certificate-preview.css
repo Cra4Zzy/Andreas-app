@@ -45,3 +45,15 @@
  .cert-panel .cert-parts .cert-part{padding:12px;gap:10px}
  .cert-panel .cert-part select,.cert-panel .cert-note input{font-size:16px}
 }
+/* Portrait reading mode for the Abbate machine stationery */
+.admin-viewer-paper.machine-paper{background:white;color:#171a1d;text-align:left}
+.machine-paper .admin-paper-frame{border:0;border-bottom:5px solid #ffc521}
+.machine-paper .admin-paper-brand canvas{width:100%;height:auto}
+.machine-paper .admin-paper-frame :is(p,strong):empty{display:none}
+.machine-paper .admin-paper-title h2{font:850 clamp(16px,4.7vw,32px)/1.12 system-ui,sans-serif;letter-spacing:-.045em}
+.machine-paper .admin-paper-title p{color:#171a1d;letter-spacing:.04em}
+.machine-paper .admin-paper-content{justify-items:start}
+.machine-paper .admin-paper-content h3{font:700 clamp(23px,6.6vw,36px)/1.15 system-ui,sans-serif;letter-spacing:-.04em;color:#171a1d}
+.machine-paper .admin-paper-content p{color:#383c40;white-space:pre-line}
+.machine-paper .admin-paper-content .admin-paper-note{font:650 14px/1.45 system-ui,sans-serif;border-left:3px solid #ffc521;padding-left:9px}
+.machine-paper .admin-paper-signoff{text-align:center}

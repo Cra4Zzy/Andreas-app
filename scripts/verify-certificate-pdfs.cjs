@@ -11,8 +11,23 @@ async function main(){
  const isolated=source.slice(start,end)+source.slice(pdfStart,pdfEnd)+'\nreturn {createPDF,templateDetails,templates};';
  const js=transformSync('function load(){'+isolated+'}',{loader:'ts',target:'es2022'}).code+'\nreturn load();';
  const movements=[];
- const wrapped={create:async()=>{const pdf=await PDFDocument.create();const add=pdf.addPage.bind(pdf);pdf.addPage=(...args)=>{const page=add(...args);const draw=page.drawText.bind(page);page.drawText=(text,opts)=>{const w=opts.font.widthOfTextAtSize(text,opts.size);assert.ok(opts.x>=24&&opts.x+w<=818.01,'text inside frame: '+text);assert.ok(opts.y>=24&&opts.y+opts.size<=571,'text height: '+text);movements.push({text,y:opts.y});return draw(text,opts);};return page;};return pdf;}};
- const S=new Function('PDFDocument','StandardFonts','rgb','fetch','Fault',js)(wrapped,StandardFonts,rgb,async()=>({ok:false}),Error);
+ const {setCharacterSpacing}=require('pdf-lib'),fontkit=require('@pdf-lib/fontkit');
+ const assets=readFileSync('backend/functions/abbate-certificates/machine-assets.ts','utf8');
+ const machineAssets=JSON.parse(assets.slice(assets.indexOf('{'),assets.lastIndexOf('}')+1));
+ const wrapped={load:async src=>{
+   const pdf=await PDFDocument.load(src);
+   const page=pdf.getPages()[0],draw=page.drawText.bind(page);
+   page.drawText=(text,opts)=>{
+     const width=opts.font.widthOfTextAtSize(text,opts.size);
+     assert.ok(opts.x>=24&&opts.x+width<=678,'text inside column: '+text);
+     assert.ok(opts.y>=16&&opts.y+opts.size<=571,'text height: '+text);
+     if(opts.y>=85&&opts.y<130)assert.ok(opts.x+width<340,'signature clear: '+text);
+     movements.push({text,y:opts.y});
+     return draw(text,opts);
+   };
+   return pdf;
+ }};
+ const S=new Function('PDFDocument','StandardFonts','rgb','setCharacterSpacing','fontkit','machineAssets','Fault',js)(wrapped,StandardFonts,rgb,setCharacterSpacing,fontkit,machineAssets,Error);
  const signature=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXuoAAAAASUVORK5CYII=','base64');
  const p={id:'synthetic',role:'learner',name:'Musterteilnehmer',email:'test@example.invalid'};
  const v={completedAt:'2026-11-18',notification:'none',birthDate:'1990-01-01',birthPlace:'Berlin',company:'Muster GmbH',location:'Satteldorf',department:'Lagerhalle',theoryConfirmed:'yes',practiceConfirmed:'yes'};
@@ -37,7 +52,9 @@ async function main(){
    movements.length=0;
    const pdf=await PDFDocument.load(await S.createPDF(p.name,c.label,record,signature,false));
    assert.equal(pdf.getTitle(),'Abbate – Nachweis der Theorieprüfung');
-   assert.ok(movements.some(m=>m.text==='Nachweis der bestandenen theoretischen Teilprüfung · AB-TEST'&&m.y===42));
+   assert.ok(movements.some(m=>m.text==='ZERTIFIKAT'));
+   assert.ok(movements.some(m=>m.text===c.standard));
+   assert.ok(movements.some(m=>m.text==='Nachweis der bestandenen theoretischen Teilprüfung · AB-TEST'&&m.y===18));
    assert.equal(pdf.getPageCount(),1);
    const annual=await PDFDocument.load(await S.createPDF(p.name,'Jährliche Unterweisung',record,signature,false,c.label));
    assert.equal(annual.getTitle(),'Abbate – Jährliche Unterweisung');
@@ -58,19 +75,19 @@ async function main(){
    movements.length=0;
    const details=S.templateDetails(S.templates.adr,{...adr,details:{birthDate}},adr.completedAt);
    const pdf=await PDFDocument.load(await S.createPDF(p.name,C.adr.label,record,signature,draft,null,S.templates.adr,details));
-   assert.equal(pdf.getTitle(),'Abbate – Bescheinigung über die Unterweisung');
+   assert.equal(pdf.getTitle(),'Abbate – Teilnahmebescheinigung Gefahrgutunterweisung');
    assert.equal(pdf.getPageCount(),1);
    assert.ok(movements.some(m=>m.text.includes('Kapitel 1.3 ADR / § 27 Abs. 5 GGVSEB')));
-   assert.equal(movements.some(m=>m.text==='Geb. 01.01.1990'),!!birthDate);
-   assert.equal(movements.some(m=>m.text.startsWith('Geb. ')),!!birthDate);
-   assert.ok(movements.some(m=>m.text==='BESCHEINIGUNG ÜBER'));
-   assert.ok(movements.some(m=>m.text==='DIE UNTERWEISUNG'));
-   assert.ok(movements.some(m=>m.text.includes('Eignungs- und Tauglichkeitsbeurteilung G25')));
-   assert.ok(movements.some(m=>m.text.includes('Ausbilder für Brandschutzhelfer')));
-   assert.ok(movements.some(m=>m.text.includes('Ausbilder für Kranführer')));
-   assert.ok(movements.some(m=>m.text.includes('Unterweisungsdatum:')));
+   assert.equal(movements.some(m=>m.text==='geboren am 1. Januar 1990'),!!birthDate);
+   assert.equal(movements.some(m=>m.text.startsWith('geboren am ')),!!birthDate);
+   assert.ok(movements.some(m=>m.text==='TEILNAHMEBESCHEINIGUNG'));
+   assert.ok(movements.some(m=>m.text==='GEFAHRGUTUNTERWEISUNG   /   ADR 1.3'));
+   assert.ok(!movements.some(m=>m.text.includes('Eignungs- und Tauglichkeitsbeurteilung G25')));
+   assert.ok(!movements.some(m=>m.text.includes('Ausbilder für Brandschutzhelfer')));
+   assert.ok(!movements.some(m=>m.text.includes('Ausbilder für Kranführer')));
+   assert.ok(movements.some(m=>m.text.includes('Unterweisungsdatum')));
    assert.ok(movements.some(m=>m.text.includes(draft?'Noch nicht ausgestellt':'AB-TEST')));
-   assert.ok(movements.some(m=>m.text.includes('Beförderung von Gefahrgut erhalten hat.')));
+   assert.ok(movements.some(m=>m.text.includes('mit Gefahrgut und zu dessen Beförderung teilgenommen.')));
    assert.ok(!movements.some(m=>/bestandene.*Prüfung/i.test(m.text)));
  }
  for(const draft of [true,false]){
@@ -78,7 +95,7 @@ async function main(){
    const pdf=await PDFDocument.load(await S.createPDF(p.name,'Teleskopmaschinen',record,signature,draft,null,null,{},true));
    assert.equal(pdf.getTitle(),'Abbate – Nachweis der Praxisprüfung');
    assert.equal(pdf.getPageCount(),1);
-   assert.ok(movements.some(m=>m.text==='Teleskopmaschinen'));
+   assert.ok(movements.some(m=>m.text.includes('Teleskopmaschinen')));
    assert.ok(movements.some(m=>m.text.includes('308-009')));
  }
  const note='Der Teilnehmer darf ausschließlich unter Aufsicht fahren.';
@@ -102,7 +119,15 @@ async function main(){
  movements.length=0;
  const twoLines='Weg nur unter Aufsicht und mit Einweisung befahren. '.repeat(2).trim();
  await S.createPDF(p.name,'Krane',record,signature,false,null,null,{},false,twoLines);
- assert.equal(movements.filter(m=>[184,169].includes(m.y)).map(m=>m.text).join(' '),'Zusatz: '+twoLines);
+ assert.equal(movements.filter(m=>[148,133].includes(m.y)).map(m=>m.text).join(' '),'Zusatz: '+twoLines);
+ const longName='Alexandra-Maria Großmann-Weiß Rodríguez Černý';
+ for(const practice of [false,true]){
+   movements.length=0;
+   const data=await S.createPDF(longName,C.fields[0].label,record,signature,true,null,null,{},practice,twoLines);
+   assert.ok(data.length<1500000);
+   assert.ok(movements.some(m=>m.text===longName));
+   assert.ok(movements.some(m=>m.text.includes(practice?'PRAXISPRÜFUNG':'THEORIEPRÜFUNG')));
+ }
  console.log('Certificate PDFs passed with and without additions. Synthetic data only.');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

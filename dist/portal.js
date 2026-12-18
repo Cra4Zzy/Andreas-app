@@ -446,6 +446,25 @@
   const previewText=new WeakMap();
   function certificateText(content){
     const line=y=>content.items.filter(i=>typeof i.str==='string'&&i.transform&&Math.abs(i.transform[5]-y)<1).map(i=>i.str).join(' ').replace(/\s+/g,' ').trim();
+    if(line(18).includes('Noch nicht ausgestellt')&&line(492)==='Andreas Abbate'){
+      // Machine stationery uses top-based rows, with a shorter heading for dense records.
+      const rows=new Map();
+      for(const item of content.items){
+        if(!item.str?.trim()||!item.transform)continue;
+        const y=Math.round(595-item.transform[5]);
+        if(!rows.has(y))rows.set(y,[]);
+        rows.get(y).push(item);
+      }
+      const row=(y,filter=()=>true)=>(rows.get(y)||[]).filter(filter).map(i=>i.str.trim()).join(' ');
+      const dense=!!row(212),title=row(dense?212:253),subtitle=row(dense?234:286);
+      const hasNote=row(447).startsWith('Zusatz:'),nameY=dense?268:hasNote?325:360;
+      const name=[row(nameY-18),row(nameY)].filter(Boolean).join(' ');
+      const statement=[...rows.keys()].filter(y=>y>nameY&&y<(hasNote?447:468)).sort((a,b)=>a-b).map(y=>row(y)).join('\n');
+      const note=hasNote?[row(447),row(462)].filter(Boolean).join(' '):'';
+      const signedDate=row(536,i=>i.transform[4]<300),caption=row(553,i=>i.transform[4]<300),role=row(553,i=>i.transform[4]>=300);
+      if(!title||!subtitle||!name||!statement||!signedDate||!caption||!role)return null;
+      return {machines:true,title,subtitle,name,statement,note,signedDate,caption,role,footer:line(18)};
+    }
     const result={school:line(485),subtitle:line(403),intro:line(356),name:line(310),statement:line(281),subject:line(253),standard:line(231),date:line(208),note:[line(192),line(179),line(184),line(169)].filter(Boolean).join(' '),signedDate:line(111),footer:line(42)};
     if(!['TEILNAHMENACHWEIS','ERFOLGREICH BESTANDENE THEORIEPRÜFUNG','ERFOLGREICH BESTANDENE PRAXISPRÜFUNG'].includes(result.subtitle)||Object.values(result).some(v=>!v)||result.school!=='FAHRSCHULE ANDREAS ABBATE'||!result.footer.includes('Noch nicht ausgestellt'))return null;
     return result;
@@ -468,10 +487,17 @@
     if(info){
       for(const node of paper.querySelectorAll('[data-pdf-text]'))node.textContent=info[node.dataset.pdfText]||'';
       const annual=info.subtitle==='TEILNAHMENACHWEIS';
-      paper.querySelector('[data-pdf-date-label]').textContent=annual?'Unterweisungsdatum':'Prüfungsdatum';
-      paper.querySelector('[data-pdf-signer-role]').textContent=annual?'Unterweisungsverantwortlicher':'Prüfungsverantwortlicher';
-      cropCertificateArt(source,paper.querySelector('[data-pdf-logo]'),388,504,66,49);
-      cropCertificateArt(source,paper.querySelector('[data-pdf-signature]'),522,102,156,55);
+      paper.classList.toggle('machine-paper',!!info.machines);
+      paper.querySelector('h2').textContent=info.title||'Zertifikat';
+      paper.querySelector('[data-pdf-date-label]').textContent=info.caption||(annual?'Unterweisungsdatum':'Prüfungsdatum');
+      paper.querySelector('[data-pdf-signer-role]').textContent=info.role||(annual?'Unterweisungsverantwortlicher':'Prüfungsverantwortlicher');
+      if(info.machines){
+        cropCertificateArt(source,paper.querySelector('[data-pdf-logo]'),46,419,758,155);
+        cropCertificateArt(source,paper.querySelector('[data-pdf-signature]'),342,84,158,43);
+      }else{
+        cropCertificateArt(source,paper.querySelector('[data-pdf-logo]'),388,504,66,49);
+        cropCertificateArt(source,paper.querySelector('[data-pdf-signature]'),522,102,156,55);
+      }
     }
     page.dataset.mode=info&&window.matchMedia('(max-width:700px) and (orientation:portrait)').matches?'reading':'original';
     toggle.hidden=!info;toggle.textContent=page.dataset.mode==='reading'?'Original-PDF':'Leseansicht';

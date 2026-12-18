@@ -1,5 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.89.0";
-import { PDFDocument, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
+import fontkit from "npm:@pdf-lib/fontkit@1.1.1";
+import { machineAssets } from "./machine-assets.ts";
+import { PDFDocument, StandardFonts, rgb, setCharacterSpacing } from "npm:pdf-lib@1.17.1";
 import nodemailer from "npm:nodemailer@10.6.0";
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"no-store"};
 const json=(v:unknown,status=200)=>new Response(JSON.stringify(v),{status,headers:{...cors,"Content-Type":"application/json"}});
@@ -102,136 +104,129 @@ const textDate=(s:string)=>new Intl.DateTimeFormat("de-DE",{dateStyle:"long",tim
 async function createPDF(name:string,label:string,record:any,signature:ArrayBuffer,draft=false,field:string|null=null,special:any=null,details:Record<string,string>={},practice=false,rawNote:unknown=""){
  if(typeof rawNote!=="string"||rawNote.length>120||/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(rawNote))throw new Fault("Bitte einen einzeiligen Zusatz mit bis zu 120 Zeichen eingeben.");
  const note=rawNote.trim().replace(/ +/g," ");
- const pdf=await PDFDocument.create(), p=pdf.addPage([842,595]);
- const serif=await pdf.embedFont(StandardFonts.TimesRoman), bold=await pdf.embedFont(StandardFonts.HelveticaBold), regular=await pdf.embedFont(StandardFonts.Helvetica), italic=await pdf.embedFont(StandardFonts.TimesRomanItalic);
- const ink=rgb(.13,.17,.14), gold=rgb(.63,.53,.30), muted=rgb(.37,.40,.36);
- const center=(t:string,y:number,size:number,font=regular,color=ink,max=735)=>{
-  let actual=size,w=font.widthOfTextAtSize(t,actual);if(w>max){actual*=max/w;w=font.widthOfTextAtSize(t,actual);}
-  if(actual<10)throw new Fault("Der Name oder Ausbildungsbereich ist zu lang für das Zertifikat.");
-  p.drawText(t,{x:(842-w)/2,y,size:actual,font,color});
+ const pdf=await PDFDocument.load(machineAssets.art);
+ pdf.registerFontkit(fontkit);
+ const p=pdf.getPages()[0],H=p.getHeight();
+ const embed=(data:string)=>pdf.embedFont(data,{subset:true,features:{liga:false,clig:false}});
+ const [body,bold,display,heading,sig]=await Promise.all([
+   embed(machineAssets.body),embed(machineAssets.bold),embed(machineAssets.name),embed(machineAssets.heading),pdf.embedPng(signature)
+ ]);
+ const ink=rgb(23/255,26/255,29/255),muted=rgb(82/255,87/255,93/255);
+ const fonts=new Map([body,bold,display,heading].map(font=>[font,new Set(font.getCharacterSet())] as const));
+ const checked=(s:string,font:typeof body,fieldName:string)=>{
+   const text=s.normalize("NFC");
+   for(const letter of text)if(!fonts.get(font)?.has(letter.codePointAt(0)!))throw new Fault(fieldName+" enthält Zeichen, die die PDF-Schrift nicht unterstützt.");
+   return text;
  };
- // Fit by actual font metrics. Never truncate a restriction or shrink it to unreadable type.
- const drawNote=(y:number,width=716,x=421,size=12)=>{
-  if(!note)return;
-  const text="Zusatz: "+note;
-  const measure=(s:string)=>bold.widthOfTextAtSize(s,size);
-  try{measure(text);}catch{throw new Fault("Der Zusatz enthält Zeichen, die die PDF-Schrift nicht unterstützt.");}
-  const lines:string[]=[];
-  let line="";
-  for(const word of text.split(" ")){
-   const next=line?line+" "+word:word;
-   if(measure(next)>width){lines.push(line);line=word;}else line=next;
-  }
-  lines.push(line);
-  if(lines.length>2||lines.some(s=>!s||measure(s)>width))throw new Fault("Der Zusatz ist zu breit. Bitte kürzen oder lange Wörter trennen.");
-  lines.forEach((s,i)=>p.drawText(s,{x:x-measure(s)/2,y:y-i*(size+3),size,font:bold,color:ink}));
+ // Coordinates in points from the upper left. Shrink within the text column, never clip.
+ const put=(text:string,top:number,size:number,font=body,x=50,width=538,color=ink,tracking=0)=>{
+   const value=checked(text,font,"Der Text");
+   const room=width-Math.max(0,value.length-1)*tracking;
+   const actual=Math.min(size,size*room/Math.max(1,font.widthOfTextAtSize(value,size)));
+   if(actual<9.5)throw new Fault("Eine Angabe ist zu lang für die Vorlage. Bitte die Eingaben prüfen.");
+   p.pushOperators(setCharacterSpacing(tracking));
+   p.drawText(value,{x,y:H-top,size:actual,font,color});
+   p.pushOperators(setCharacterSpacing(0));
  };
- const at=(t:string,x:number,y:number,font=regular,size=11,color=ink)=>p.drawText(t,{x:x-font.widthOfTextAtSize(t,size)/2,y,size,font,color});
- p.drawRectangle({x:0,y:0,width:842,height:595,color:rgb(.996,.992,.974)});
- p.drawRectangle({x:24,y:24,width:794,height:547,borderColor:gold,borderWidth:.8});
- for(const [x,y,dx,dy] of [[24,24,1,1],[818,24,-1,1],[24,571,1,-1],[818,571,-1,-1]]){p.drawLine({start:{x,y},end:{x:x+27*dx,y},thickness:2,color:gold});p.drawLine({start:{x,y},end:{x,y:y+27*dy},thickness:2,color:gold});}
- // The logo is fetched only from the fixed public school asset, never from a request URL.
- try{const res=await fetch("https://app.gabelstaplerfahrschule-andreas.de/dist/assets/logo-abbate.png",{signal:AbortSignal.timeout(5000)});if(res.ok){const logo=await pdf.embedPng(await res.arrayBuffer());const scale=Math.min(49/logo.height,65/logo.width);p.drawImage(logo,{x:421-logo.width*scale/2,y:504,width:logo.width*scale,height:logo.height*scale});}}catch{/* school name remains visible */}
- center("FAHRSCHULE ANDREAS ABBATE",485,12,bold);
-
- // Dedicated ADR layout: exact substance and qualification footer from the school's reference,
- // using the existing Abbate border, typography, logo and approved signature.
- if(special?.id==="adr"){
-  center("BESCHEINIGUNG ÜBER",443,29,serif);
-  center("DIE UNTERWEISUNG",410,29,serif);
-  center("für",383,14,regular,muted);
-  center(name,348,30,serif);
-  if(details.birthDate)center("Geb. "+details.birthDate.split("-").reverse().join("."),322,15,bold);
-  center("gemäß Kapitel 1.3 ADR / § 27 Abs. 5 GGVSEB.",note?294:282,16,bold);
-  center("Hiermit wird bestätigt, dass die oben genannte Person eine",note?268:248,14);
-  center("aufgabenbezogene Unterweisung gemäß Kapitel 1.3 ADR für den",note?248:227,14);
-  center("Umgang mit und die Beförderung von Gefahrgut erhalten hat.",note?228:206,14);
-  center("Unterweisungsdatum: "+textDate(record.completed_at),note?207:180,12,bold);
-  drawNote(190,716,421,11);
-  const sig=await pdf.embedPng(signature),scale=Math.min(155/sig.width,36/sig.height);
-  p.drawImage(sig,{x:421-sig.width*scale/2,y:130,width:sig.width*scale,height:sig.height*scale});
-  p.drawLine({start:{x:287,y:128},end:{x:555,y:128},color:gold,thickness:.8});
-  center("Andreas Abbate",115,11,bold);
-  center("Dozent & Prüfer",102,10,bold);
-  const qualifications=[
-   "Ausbildung Abseilen aus Höhen Grundsatz 312-001 / Ausbildung für Fahr-Steuerpersonal/Gabelstaplerfahrer /",
-   "Ausbilder für Teleskopmaschinen nach DGUV Vorschrift / Ausbilder für Hebebühnen/Hubarbeitsbühnen /",
-   "Ausbilder für Kranführer nach DGUV Vorschrift / Ausbilder für Erdbaumaschinenführer DGUV Vorschrift / Ausbilder für Ladungssicherung nach VDI /",
-   "Ausbilder für Abseiltraining - ABSTURZSICHERUNG PSAag / Ausbilder für Brandschutzhelfer nach DGUV Vorschrift /",
-   "Eignungs- und Tauglichkeitsbeurteilung G25 für Fahr- und Steuerpersonal DGUV Vorschrift"
-  ];
-  qualifications.forEach((line,i)=>center(line,87-i*12,10,regular,muted));
-  center(draft?"PDF-Vorschau · Noch nicht ausgestellt":"Schulungsnachweis · "+record.reference,27,10,bold,muted);
-  pdf.setTitle("Abbate – "+special.proof);pdf.setAuthor("Fahrschule Andreas Abbate");
-  return await pdf.saveAsBase64();
- }
- center("Z E R T I F I K A T",428,42,serif);
- const annual=label===annualLabel;
- if(special){
-  const sub=special.id==="cargo"?"TEILNAHMEBESCHEINIGUNG":special.id==="rope"?"AUSBILDUNGSNACHWEIS":"AUSBILDUNGSBESCHEINIGUNG";
-  center(sub,403,13,bold,gold);
-  center("Hiermit bestätigen wir, dass",365,12,regular,muted);
-  center(name,333,30,serif);
-  if(special.id==="cargo"){
-   center("Geburtsdatum: "+textDate(details.birthDate),306,12,regular,muted);
-   center("erfolgreich an der Schulung",276,14);
-   center("Ladungssicherung nach VDI 2700ff",245,22,bold);
-   center("am "+textDate(record.completed_at)+" teilgenommen hat.",212,14);
-  }else{
-   if(special.id==="rope"){
-    center("Geburtsdatum: "+textDate(details.birthDate)+"  ·  Geburtsort: "+details.birthPlace,310,11);
-    center("Unternehmen: "+details.company,294,11);
-    center("Fachkunde für das Abseilen aus Höhen und Tiefen",270,18,bold);
-    center("mit persönlichen Absturzschutzausrüstungen",249,16,bold);
-    center(special.standard,232,11,regular,muted);
-    center("Material- und Gerätekunde: Auffanggurte, Seile, Abseil- und Rettungsgeräte",213,11);
-    center("Praktische Übungen: richtiges Anschlagen und Handhabung von Abseilgeräten",198,11);
-    center("Schriftliche und praktische Abschlussprüfung erfolgreich abgelegt.",183,11,bold);
-    center("Gültigkeit laut Ausbildervorgabe: 12 Monate ab Ausstellung.",167,10.5);
-    center("Wiederkehrende Unterweisung mindestens jährlich, inklusive praktischer Übungen.",153,10.5);
-   }else{
-    center("Unternehmen: "+details.company,315,11);
-    if(details.department)center("Abteilung / Bereich: "+details.department,299,11);
-    center("Ausbildung zum Brandschutzhelfer",280,20,bold);
-    center(special.standard,261,11,regular,muted);
-    center("Vorbeugender Brandschutz, Aufgaben der Brandschutzhelfer, Brandlehre",242,11);
-    center("Brandschutzordnung, Brandverhütung, Verhalten im Brandfall, Brandmeldung und Notruf",227,11);
-    center("Brandabschnitte, Brandschutztüren, Flucht- und Rettungswege/-pläne",212,11);
-    center("Evakuierung / Räumung, besondere Risiken auf Baustellen",197,11);
-    center("Abwehrender Brandschutz, Löschmittel, Feuerlöscher, Wandhydranten, Personenbrände",182,11);
-    center("Lernzielkontrolle, Brandschutzpraxis, praktische Löschübung am Fire-Trainer (Wasser)",167,11);
-    center("Theorie und praktische Löschübung erfolgreich absolviert.",152,11,bold);
+ const wrap=(text:string,size:number,font:typeof body,width:number)=>{
+   const lines:string[]=[];
+   let line="";
+   for(const word of text.split(" ")){
+     const next=line?line+" "+word:word;
+     if(line&&font.widthOfTextAtSize(next,size)>width){lines.push(line);line=word;}else line=next;
    }
-   center("Schulung: "+textDate(record.completed_at)+"  ·  Ort: "+details.location,137,11);
-  }
-  if(special.id==="fire")center("Die betriebliche Bestellung erfolgt gesondert durch den Arbeitgeber.",116,10.5,regular,muted);
-  drawNote(101,430,266,10);
-  const sig=await pdf.embedPng(signature),s=Math.min(155/sig.width,47/sig.height);
-  p.drawImage(sig,{x:600-sig.width*s/2,y:65,width:sig.width*s,height:sig.height*s});
-  for(const x of [242,600])p.drawLine({start:{x:x-94,y:63},end:{x:x+94,y:63},color:gold,thickness:.8});
-  const issued=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Berlin"}).format(new Date());
-  at(textDate(issued),242,76);at("Ausstellungsdatum",242,49,bold);at("Andreas Abbate · Dozent & Prüfer",600,49,bold,10);
-  center(draft?"PDF-Vorschau · Noch nicht ausgestellt":"Schulungsnachweis · "+record.reference,34,10,bold,muted);
-  pdf.setTitle("Abbate – "+special.proof);pdf.setAuthor("Fahrschule Andreas Abbate");
-  return await pdf.saveAsBase64();
+   if(line)lines.push(line);
+   return lines;
+ };
+ const annual=label===annualLabel,adr=special?.id==="adr",rope=special?.id==="rope";
+ const dense=rope||special?.id==="fire",attendance=adr||special?.id==="cargo";
+ const title=attendance?"TEILNAHMEBESCHEINIGUNG":annual?"TEILNAHMENACHWEIS":rope?"AUSBILDUNGSNACHWEIS":dense?"AUSBILDUNGSBESCHEINIGUNG":"ZERTIFIKAT";
+ const subject=label===fields[0]?"Gabelstapler":label;
+ const subtitle=adr?"GEFAHRGUTUNTERWEISUNG   /   ADR 1.3":annual?"JÄHRLICHE UNTERWEISUNG":special?special.label.toUpperCase():subject.toUpperCase()+"   /   "+(practice?"PRAXISPRÜFUNG":"THEORIEPRÜFUNG");
+ const issued=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Berlin"}).format(new Date());
+ const dateLabel=annual||adr?"Unterweisungsdatum":special?"Ausstellungsdatum":"Prüfungsdatum";
+ const role=annual?"Unterweisungsverantwortlicher":special?"Dozent & Prüfer":"Prüfungsverantwortlicher";
+ put("FAHRSCHULE",77,11.2,bold,100,175,ink,2.1);
+ put("Andreas Abbate",103,21,display,99,186,ink,-.9);
+ put(title,dense?212:253,dense?40:attendance?54:annual?59:79,heading,46,600,ink,annual?1:(attendance||dense ? 0.55 : 1.65));
+ put(subtitle,dense?234:286,dense?12:13.5,bold,49,595,ink,.85);
+ const noteLines=wrap(checked(note?"Zusatz: "+note:"",bold,"Der Zusatz"),11.5,bold,528);
+ if(noteLines.length>2||noteLines.some(s=>bold.widthOfTextAtSize(s,11.5)>528))throw new Fault("Der Zusatz ist zu breit. Bitte kürzen oder lange Wörter trennen.");
+ const nameTop=dense?268:note?325:360;
+ const fullName=checked(name.trim(),display,"Der Name");
+ const nameSize=dense?27:36;
+ const split=display.widthOfTextAtSize(fullName,16)>542;
+ const nameLines=split?wrap(fullName,16,display,542):[fullName];
+ if(nameLines.length>2)throw new Fault("Der Name ist zu lang für die Vorlage.");
+ nameLines.forEach((s,i)=>put(s,nameTop-(nameLines.length-1-i)*18,split?16:nameSize,display,48,548,ink,split?0:-.035*Math.min(nameSize,548/display.widthOfTextAtSize(s,1))));
+ if(dense){
+   const lines:{text:string,strong:boolean}[]=[];
+   const add=(text:string,strong=false)=>{
+     const chunks=wrap(checked(text,strong?bold:body,"Die Angabe"),10.7,strong?bold:body,534);
+     for(const part of chunks)lines.push({text:part,strong});
+   };
+   if(rope)add("Geburtsdatum: "+textDate(details.birthDate)+"  ·  Geburtsort: "+details.birthPlace);
+   add("Unternehmen: "+details.company);
+   if(!rope&&details.department)add("Abteilung / Bereich: "+details.department);
+   add("Schulung: "+textDate(record.completed_at)+"  ·  Ort: "+details.location);
+   add(special.standard);
+   if(rope){
+     add("Fachkunde für das Abseilen aus Höhen und Tiefen mit persönlichen Absturzschutzausrüstungen",true);
+     add("Material- und Gerätekunde: Auffanggurte, Seile, Abseil- und Rettungsgeräte");
+     add("Praktische Übungen: richtiges Anschlagen und Handhabung von Abseilgeräten");
+     add("Schriftliche und praktische Abschlussprüfung erfolgreich abgelegt.",true);
+     add("Gültigkeit laut Ausbildervorgabe: 12 Monate ab Ausstellung.");
+     add("Wiederkehrende Unterweisung mindestens jährlich, inklusive praktischer Übungen.");
+   }else{
+     add("Vorbeugender Brandschutz, Aufgaben der Brandschutzhelfer, Brandlehre");
+     add("Brandschutzordnung, Brandverhütung, Verhalten im Brandfall, Brandmeldung und Notruf");
+     add("Brandabschnitte, Brandschutztüren, Flucht- und Rettungswege/-pläne");
+     add("Evakuierung / Räumung, besondere Risiken auf Baustellen");
+     add("Abwehrender Brandschutz, Löschmittel, Feuerlöscher, Wandhydranten, Personenbrände");
+     add("Lernzielkontrolle, Brandschutzpraxis, praktische Löschübung am Fire-Trainer (Wasser)");
+     add("Theorie und praktische Löschübung erfolgreich absolviert.",true);
+     add("Die betriebliche Bestellung erfolgt gesondert durch den Arbeitgeber.");
+   }
+   const step=Math.min(15,((note?429:462)-287)/(lines.length-1));
+   if(step<11.4)throw new Fault("Die Angaben passen nicht auf eine Seite. Bitte Unternehmen, Ort oder Abteilung kürzen.");
+   lines.forEach(({text,strong},i)=>put(text,287+i*step,Math.min(10.7,step*.84),strong?bold:body));
+ }else{
+   const shift=note?36:0;
+   if(attendance&&details.birthDate)put("geboren am "+textDate(details.birthDate),383-shift,11.7,body,50,538,muted);
+   if(adr){
+     put("hat an der aufgabenbezogenen Unterweisung zum Umgang",418-shift,14.25);
+     put("mit Gefahrgut und zu dessen Beförderung teilgenommen.",438-shift,14.25);
+     put("Gemäß Kapitel 1.3 ADR / § 27 Abs. 5 GGVSEB",463-shift,11.4,body,50,538,muted);
+   }else if(attendance){
+     put("hat am "+textDate(record.completed_at)+" erfolgreich an der Schulung",418-shift,14.25);
+     put("Ladungssicherung nach VDI 2700ff teilgenommen.",438-shift,14.25);
+   }else if(annual){
+     put("hat an der folgenden Unterweisung teilgenommen:",391-shift,14);
+     put(field?annualLabel+" – "+field:annualLabel,414-shift,14,bold);
+     put(courses[label],438-shift,11.4,body,50,538,muted);
+     put("Betriebsspezifische Unterweisungsinhalte sind gesondert zu dokumentieren.",457-shift,11.4,body,50,538,muted);
+   }else{
+     const exam=practice?"praktische Prüfung":"theoretische Teilprüfung";
+     put("hat die "+exam+(label===fields[0]?" für Fahr- und Steuerpersonal":""),408-shift,14.25);
+     put("im Bereich "+subject+" erfolgreich bestanden.",428-shift,14.25);
+     const standard=practice&&label===fields[0]?"Fachlicher Bezug: DGUV Grundsatz 308-001":courses[label];
+     if(standard)put(standard,453-shift,11.4,body,50,538,muted);
+   }
  }
- center(annual?"TEILNAHMENACHWEIS":practice?"ERFOLGREICH BESTANDENE PRAXISPRÜFUNG":"ERFOLGREICH BESTANDENE THEORIEPRÜFUNG",403,13,bold,gold);
- center("Hiermit bestätigen wir, dass",356,13,regular,muted);
- try{center(name,310,34,serif);}catch(e){if(e instanceof Fault)throw e;throw new Fault("Der Name enthält Zeichen, die die PDF-Schrift noch nicht unterstützt. Kein Zertifikat ausgestellt.");}
- center(annual?"an der folgenden Unterweisung teilgenommen hat:":practice?"die praktische Prüfung im Ausbildungsbereich":"die Theorieprüfung im Ausbildungsbereich",281,13,regular,muted);
- center(annual&&field?annualLabel+" – "+field:label,253,19,bold);
- if(practice&&label===fields[0])center("Fachlicher Bezug: DGUV Grundsatz 308-001",231,12,regular,muted);
- else if(courses[label])center(courses[label],231,12,regular,muted);
- center("am "+textDate(record.completed_at)+(annual?"":" erfolgreich bestanden hat."),208,13,regular,muted);
- if(note)drawNote(annual?192:184,716,421,annual?10:12);
- if(!note||annual)center(annual?"Betriebsspezifische Unterweisungsinhalte sind gesondert zu dokumentieren.":"Herzlichen Glückwunsch zu dieser Leistung.",169,annual?12:17,annual?regular:italic);
- const sig=await pdf.embedPng(signature),s=Math.min(155/sig.width,55/sig.height);
- p.drawImage(sig,{x:600-sig.width*s/2,y:102,width:sig.width*s,height:sig.height*s});
- for(const x of [242,600])p.drawLine({start:{x:x-94,y:99},end:{x:x+94,y:99},color:gold,thickness:.8});
- at(textDate(record.completed_at),242,111);at(annual?"Unterweisungsdatum":"Prüfungsdatum",242,81,bold);at("Andreas Abbate",600,81,bold);at(annual?"Unterweisungsverantwortlicher":"Prüfungsverantwortlicher",600,66,regular,10,muted);
- center(draft?"PDF-Vorschau · Noch nicht ausgestellt":(annual?"Teilnahmenachweis · Kein eigenständiger Fahrausweis · ":practice?"Nur Praxisprüfung · Kein eigenständiger Fahrausweis · ":"Nachweis der bestandenen theoretischen Teilprüfung · ")+record.reference,42,10,bold,muted);
- pdf.setTitle(annual?"Abbate – Jährliche Unterweisung":practice?"Abbate – Nachweis der Praxisprüfung":"Abbate – Nachweis der Theorieprüfung");pdf.setAuthor("Fahrschule Andreas Abbate");
- return await pdf.saveAsBase64();
+ noteLines.forEach((s,i)=>put(s,447+15*i,11.5,bold));
+ const scale=Math.min(155/sig.width,42/sig.height);
+ p.drawImage(sig,{x:421-sig.width*scale/2,y:85,width:sig.width*scale,height:sig.height*scale});
+ put(textDate(special&&!adr?issued:record.completed_at),536,12,bold,50,218);
+ put(dateLabel,553,10.7,body,50,218,muted);
+ put("Andreas Abbate",536,12,bold,312,218);
+ put(role,553,10.7,body,312,218,muted);
+ const proof=annual?"Teilnahmenachweis · Kein eigenständiger Fahrausweis · ":special?"Schulungsnachweis · ":practice?"Nur Praxisprüfung · Kein eigenständiger Fahrausweis · ":"Nachweis der bestandenen theoretischen Teilprüfung · ";
+ put(draft?"PDF-Vorschau · Noch nicht ausgestellt":proof+record.reference,577,10,bold,50,450,muted);
+ pdf.setTitle("Abbate – "+(adr?"Teilnahmebescheinigung Gefahrgutunterweisung":special?special.proof:annual?annualLabel:practice?"Nachweis der Praxisprüfung":"Nachweis der Theorieprüfung"));
+ pdf.setAuthor("Fahrschule Andreas Abbate");
+ const bytes=await pdf.saveAsBase64();
+ if(bytes.length>1500000)throw new Fault("PDF zu groß. Bitte eine kleinere Unterschriftsdatei hinterlegen.");
+ return bytes;
 }
 Deno.serve(async req=>{
  if(req.method==="OPTIONS")return new Response(null,{headers:cors});
