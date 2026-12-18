@@ -57,3 +57,5 @@
 .machine-paper .admin-paper-content p{color:#383c40;white-space:pre-line}
 .machine-paper .admin-paper-content .admin-paper-note{font:650 14px/1.45 system-ui,sans-serif;border-left:3px solid #ffc521;padding-left:9px}
 .machine-paper .admin-paper-signoff{text-align:center}
+.machine-paper .admin-paper-signoff [data-pdf-text="signedDate"]{font-size:11px;font-weight:700;line-height:1.3}
+.machine-paper .admin-paper-signoff [data-pdf-date-label]{border:0;padding:0;color:#505a50;font-size:10px;font-weight:400;line-height:1.25}
