@@ -172,3 +172,16 @@
 .abbate-origin-caption{color:#2a6654!important;font-weight:700;overflow-wrap:anywhere}
 #account-origin-filter{width:100%;margin-top:5px;font-size:16px}
 #account-picker-panel>label:has(#account-origin-filter){margin-top:12px}
+
+/* Keep the reveal control separate from the label and the submit action. */
+.portal-body .portal-password-field{position:relative;min-width:0;width:100%}
+.portal-body .portal-password-field input{padding-right:52px;box-sizing:border-box}
+.portal-password-field input::-ms-reveal{display:none}
+.portal-body .portal-password-field .portal-password-toggle{
+  position:absolute;right:3px;bottom:3px;width:44px;height:44px;min-height:0;
+  display:grid;place-items:center;margin:0;padding:0;border:0;border-radius:7px;
+  color:#515e6b;background:transparent;box-shadow:none;cursor:pointer;touch-action:manipulation
+}
+.portal-body .portal-password-field .portal-password-toggle:is(:hover,[aria-pressed=true]){background:#edf1f3;color:#193441}
+.portal-body .portal-password-field .portal-password-toggle:focus-visible{outline:2px solid #926612;outline-offset:-2px}
+.portal-password-toggle[aria-pressed=false] .eye-slash{display:none}

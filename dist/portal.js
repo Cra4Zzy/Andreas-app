@@ -179,6 +179,40 @@
     }
     return {first_name,last_name,display_name};
   }
+  function addPasswordToggles(){
+    for(const input of root.querySelectorAll('label > input[type="password"]')){
+      const label=input.parentElement;
+      if(label.closest('.portal-password-field'))continue;
+      const field=document.createElement('div'),button=document.createElement('button');
+      field.className='portal-password-field';
+      if(label.style.margin){field.style.margin=label.style.margin;label.style.margin='0';}
+      label.before(field);
+      field.append(label,button);
+      button.type='button';
+      button.className='portal-password-toggle';
+      button.setAttribute('aria-label','Passwort anzeigen');
+      button.setAttribute('aria-pressed','false');
+      button.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18"/></svg>';
+      button.addEventListener('pointerdown',event=>{
+        if(document.activeElement===input)event.preventDefault();
+      });
+      button.addEventListener('click',()=>{
+        const visible=input.type==='password';
+        input.type=visible?'text':'password';
+        button.setAttribute('aria-pressed',String(visible));
+      });
+    }
+  }
+  function maskPasswords(){
+    for(const button of root.querySelectorAll('.portal-password-toggle[aria-pressed="true"]')){
+      button.parentElement.querySelector('input').type='password';
+      button.setAttribute('aria-pressed','false');
+    }
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)maskPasswords();});
+  addEventListener('pagehide',maskPasswords);
+  root.addEventListener('reset',maskPasswords);
+
   function syncAuthNavigation(){
     const busy=resendBusy||!!root.querySelector('[data-auth-entry] form[data-busy="true"]');
     root.querySelectorAll('button[data-auth-view]').forEach(button=>{button.disabled=busy;});
@@ -187,6 +221,7 @@
     const entry=root.querySelector('[data-auth-entry]');
     if(view!=='login'||state?.me||!entry||!['choice','login','register'].includes(mode))return;
     if(resendBusy||entry.querySelector('form[data-busy="true"]'))return;
+    maskPasswords();
     entry.dataset.authScreen=mode;
     entry.querySelectorAll('[data-auth-panel]').forEach(panel=>{panel.hidden=panel.dataset.authPanel!==mode;});
     if(focus){
@@ -704,7 +739,7 @@
     }
   }
 
-  function renderDetail(){certificatePreviewOwner=null;certificateDraft=null;certificatePreviewReady=false;previewSequence++;document.querySelector('#account-detail').innerHTML=detail();}
+  function renderDetail(){certificatePreviewOwner=null;certificateDraft=null;certificatePreviewReady=false;previewSequence++;document.querySelector('#account-detail').innerHTML=detail();addPasswordToggles();}
   function annualOverview(){
     const C=globalThis.ABBATE_CERTIFICATES;if(!C)return '';
     const people=new Map(state.students.filter(p=>p.role==='learner').map(p=>[p.id,p]));
@@ -1172,11 +1207,12 @@
         login();
         if(new URLSearchParams(location.search).get('session')==='expired')notice("Du wurdest nach 5 Minuten Inaktivität abgemeldet. Bitte melde dich erneut an.");
       }else reader();
-    }catch(error){failure(error);}finally{syncShell();root.removeAttribute('aria-busy');}
+    }catch(error){failure(error);}finally{addPasswordToggles();syncShell();root.removeAttribute('aria-busy');}
   }
   async function mutate(work,success){await work();await load();if(view==='admin')admin();else reader();notice(success);}
   root.addEventListener('submit',async event=>{
     const form=event.target;
+    maskPasswords();
     // Preserve the browser's native dialog dismissal; it must never enter mutation handling.
     if(['cert-overview-dismiss','exam-overview-dismiss','payment-overview-dismiss'].includes(form.id)&&form.method==='dialog')return;
     if(form.id==='participant-create-form'){event.preventDefault();await saveParticipantCreate(form);return;}
