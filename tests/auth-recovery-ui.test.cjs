@@ -10,6 +10,7 @@ const wait=()=>new Promise(resolve=>setImmediate(resolve));
 function simulate({recovery=true,failed=false,hash='#type=recovery'}={}){
   const root={
     innerHTML:'',
+    querySelectorAll(){return [];},
     setAttribute(){},
     removeAttribute(){},
     addEventListener(){}

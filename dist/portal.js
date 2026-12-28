@@ -179,40 +179,6 @@
     }
     return {first_name,last_name,display_name};
   }
-  function addPasswordToggles(){
-    for(const input of root.querySelectorAll('label > input[type="password"]')){
-      const label=input.parentElement;
-      if(label.closest('.portal-password-field'))continue;
-      const field=document.createElement('div'),button=document.createElement('button');
-      field.className='portal-password-field';
-      if(label.style.margin){field.style.margin=label.style.margin;label.style.margin='0';}
-      label.before(field);
-      field.append(label,button);
-      button.type='button';
-      button.className='portal-password-toggle';
-      button.setAttribute('aria-label','Passwort anzeigen');
-      button.setAttribute('aria-pressed','false');
-      button.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18"/></svg>';
-      button.addEventListener('pointerdown',event=>{
-        if(document.activeElement===input)event.preventDefault();
-      });
-      button.addEventListener('click',()=>{
-        const visible=input.type==='password';
-        input.type=visible?'text':'password';
-        button.setAttribute('aria-pressed',String(visible));
-      });
-    }
-  }
-  function maskPasswords(){
-    for(const button of root.querySelectorAll('.portal-password-toggle[aria-pressed="true"]')){
-      button.parentElement.querySelector('input').type='password';
-      button.setAttribute('aria-pressed','false');
-    }
-  }
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)maskPasswords();});
-  addEventListener('pagehide',maskPasswords);
-  root.addEventListener('reset',maskPasswords);
-
   function syncAuthNavigation(){
     const busy=resendBusy||!!root.querySelector('[data-auth-entry] form[data-busy="true"]');
     root.querySelectorAll('button[data-auth-view]').forEach(button=>{button.disabled=busy;});
@@ -221,7 +187,6 @@
     const entry=root.querySelector('[data-auth-entry]');
     if(view!=='login'||state?.me||!entry||!['choice','login','register'].includes(mode))return;
     if(resendBusy||entry.querySelector('form[data-busy="true"]'))return;
-    maskPasswords();
     entry.dataset.authScreen=mode;
     entry.querySelectorAll('[data-auth-panel]').forEach(panel=>{panel.hidden=panel.dataset.authPanel!==mode;});
     if(focus){
@@ -1212,7 +1177,6 @@
   async function mutate(work,success){await work();await load();if(view==='admin')admin();else reader();notice(success);}
   root.addEventListener('submit',async event=>{
     const form=event.target;
-    maskPasswords();
     // Preserve the browser's native dialog dismissal; it must never enter mutation handling.
     if(['cert-overview-dismiss','exam-overview-dismiss','payment-overview-dismiss'].includes(form.id)&&form.method==='dialog')return;
     if(form.id==='participant-create-form'){event.preventDefault();await saveParticipantCreate(form);return;}
@@ -1498,7 +1462,7 @@
     const editPart=event.target.closest('button[data-add-part],button[data-remove-part]');
     if(editPart){editCertificateParts(editPart);return;}
     const authChoice=event.target.closest('button[data-auth-view]');
-    if(authChoice){if(!authChoice.disabled)selectAuthView(authChoice.dataset.authView);return;}
+    if(authChoice){if(!authChoice.disabled){maskPasswords();selectAuthView(authChoice.dataset.authView);}return;}
     const issue=event.target.closest('[data-learner-issue]');
     if(issue){if(!issue.disabled)await issueLearnerLogin(issue.dataset.learnerIssue,issue);return;}
     const createParticipant=event.target.closest('[data-participant-create-open]');
@@ -1679,6 +1643,41 @@
     }catch(error){document.querySelector('#delete-error').textContent=B.message(error);del.disabled=false;}return;}
     const revoke=event.target.closest('[data-revoke]');if(revoke){revoke.disabled=true;try{await B.updateRecord(revoke.dataset.revoke,{revoked_at:new Date().toISOString()});await load();renderDetail();notice('Fehleintrag zurückgezogen. Er erscheint nicht mehr beim Teilnehmer.');}catch(error){notice(B.message(error));revoke.disabled=false;}}
   });
+  function addPasswordToggles(){
+    for(const input of root.querySelectorAll('label > input[type="password"]')){
+      const label=input.parentElement;
+      if(label.closest('.portal-password-field'))continue;
+      const field=document.createElement('div'),button=document.createElement('button');
+      field.className='portal-password-field';
+      if(label.style.margin){field.style.margin=label.style.margin;label.style.margin='0';}
+      label.before(field);
+      field.append(label,button);
+      input.form?.addEventListener("submit",maskPasswords);
+      button.type='button';
+      button.className='portal-password-toggle';
+      button.setAttribute('aria-label','Passwort anzeigen');
+      button.setAttribute('aria-pressed','false');
+      button.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18"/></svg>';
+      button.addEventListener('pointerdown',event=>{
+        if(document.activeElement===input)event.preventDefault();
+      });
+      button.addEventListener('click',()=>{
+        const visible=input.type==='password';
+        input.type=visible?'text':'password';
+        button.setAttribute('aria-pressed',String(visible));
+      });
+    }
+  }
+  function maskPasswords(){
+    for(const button of root.querySelectorAll('.portal-password-toggle[aria-pressed="true"]')){
+      button.parentElement.querySelector('input').type='password';
+      button.setAttribute('aria-pressed','false');
+    }
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)maskPasswords();});
+  addEventListener('pagehide',maskPasswords);
+  root.addEventListener('reset',maskPasswords);
+
   B.client.auth.onAuthStateChange(event=>{
     if(event==='PASSWORD_RECOVERY' && !failedAuthLink && !passwordResetCompleted && view==='login'){
       recoveryMode=true;
