@@ -1643,6 +1643,13 @@
     }catch(error){document.querySelector('#delete-error').textContent=B.message(error);del.disabled=false;}return;}
     const revoke=event.target.closest('[data-revoke]');if(revoke){revoke.disabled=true;try{await B.updateRecord(revoke.dataset.revoke,{revoked_at:new Date().toISOString()});await load();renderDetail();notice('Fehleintrag zurückgezogen. Er erscheint nicht mehr beim Teilnehmer.');}catch(error){notice(B.message(error));revoke.disabled=false;}}
   });
+  B.client.auth.onAuthStateChange(event=>{
+    if(event==='PASSWORD_RECOVERY' && !failedAuthLink && !passwordResetCompleted && view==='login'){
+      recoveryMode=true;
+      setTimeout(render,0);
+    }
+    if(event==='SIGNED_OUT'&&!passwordResetCompleted&&!B.idleExpired)setTimeout(render,0);
+  });
   function addPasswordToggles(){
     for(const input of root.querySelectorAll('label > input[type="password"]')){
       const label=input.parentElement;
@@ -1674,19 +1681,11 @@
       button.setAttribute('aria-pressed','false');
     }
   }
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)maskPasswords();});
   addEventListener('pagehide',maskPasswords);
   root.addEventListener('reset',maskPasswords);
 
-  B.client.auth.onAuthStateChange(event=>{
-    if(event==='PASSWORD_RECOVERY' && !failedAuthLink && !passwordResetCompleted && view==='login'){
-      recoveryMode=true;
-      setTimeout(render,0);
-    }
-    if(event==='SIGNED_OUT'&&!passwordResetCompleted&&!B.idleExpired)setTimeout(render,0);
-  });
   addEventListener('hashchange',()=>{if(view==='login')render();});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view!=='admin')render();});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)maskPasswords();else if(view!=='admin')render();});
   setInterval(()=>{if(!document.hidden&&view==='reader')render();},30000);
   if(location.hash==='#konto-geloescht')notice('Dein Konto und die zugehörigen Daten wurden gelöscht.');
   if(location.hash==='#passwort-gesetzt')notice('Dein Passwort wurde geändert. Bitte melde dich mit deinem neuen Passwort an.');
