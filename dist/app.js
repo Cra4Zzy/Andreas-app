@@ -212,6 +212,20 @@ function home() {
   <div class="home-lower"><section><div class="section-topline"><h2>Ausbildungsbereiche</h2><a class="text-link" href="#lernen">Alle Bereiche ${icon('arrow')}</a></div><div class="topic-list">${topicRows()}</div></section><aside class="progress-note"><div class="note-label">${icon('chart')}Lernfortschritt</div><h3>${learned?'Dein Lernstand':'Noch keine Fragen richtig beantwortet'}</h3><p>${learned?`Du hast bereits ${learned} von ${total} Lernfragen richtig beantwortet.`:'Beginne eine Lernrunde. Zu jeder Antwort erhältst du eine Erläuterung.'}</p><div class="progress-meter" role="progressbar" aria-label="Richtig beantwortete Lernfragen" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${learned}"><span style="width:${learned/total*100}%"></span></div><div class="progress-count">${learned} von ${total} Fragen richtig beantwortet</div><a class="text-link" href="#ergebnisse">Deine bisherigen Runden ${icon('arrow')}</a></aside></div>${installStrip()}`;
 }
 
+// The Android viewer only allows same-origin frames. Keep its browser handoff
+// a direct user gesture and never request an external player on page load.
+const forkliftFilmTitle='Der Gabelstapler – einfach umwerfend';
+const forkliftFilmPage='https://player.vimeo.com/video/864355565?h=d3ca235684';
+function forkliftFilmCard(){
+  const android=/\bAbbateAndroid\/\d+\b/.test(navigator.userAgent);
+  const content='<svg aria-hidden="true" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="1.6"/><path fill="currentColor" d="M13 10.5 22 16l-9 5.5Z"/></svg>'+
+    '<span><strong>'+forkliftFilmTitle+'</strong><small>'+(android?'Lernfilm im Browser öffnen ↗':'Lernfilm ansehen ↗')+' · 12:30 Min.</small></span>';
+  // Keep the film independent of the portal's five-minute inactivity logout.
+  return '<div class="forklift-film"><a href="'+(android?forkliftFilmPage:'./stapler-film.html#film')+'" '+
+    (android?'':'target="_blank" ')+'rel="noopener noreferrer" aria-describedby="film-provider">'+content+'</a>'+
+    '<small id="film-provider">Beim Öffnen wird eine Verbindung zu Vimeo hergestellt.</small></div>';
+}
+
 function learning() {
  const correct=correctlyAnsweredQuestions();
  const cards=COURSES.map((course,i)=>{
@@ -222,6 +236,7 @@ function learning() {
  '<div class="qualification-top"><span class="qualification-index">0'+(i+1)+' / '+String(COURSES.length).padStart(2,'0')+'</span><span class="qualification-badge '+(course.active?'live':'upcoming')+'">'+(courseQuestions(course.id).length+' Fragen im Pool')+'</span></div>'+
  '<p>'+esc(course.desc)+'</p>'+ 
  '<div class="course-learning-progress"><span>'+progress.done+' von '+progress.total+' Fragen richtig beantwortet</span><div class="course-learning-progress-track" role="progressbar" aria-label="'+esc(course.name)+' richtig beantwortete Fragen" aria-valuemin="0" aria-valuemax="'+progress.total+'" aria-valuenow="'+progress.done+'"><span style="width:'+Math.round(progress.done/Math.max(1,progress.total)*100)+'%"></span></div></div>'+readiness+
+ (course.id==='gabelstapler'&&course.active?forkliftFilmCard():'')+
  '<div class="qualification-footer">'+(course.active
   ?'<button class="primary qualification-cta" data-action="start-learn" data-course="'+esc(course.id)+'">'+Math.min(ROUND_QUESTION_LIMIT,courseQuestions(course.id).length)+' Fragen üben '+icon('arrow')+'</button>'+(readiness?'':'<button class="text-link" data-action="start-exam" data-course="'+esc(course.id)+'">Theorieprüfung '+icon('arrow')+'</button>')
   :'<span class="qualification-awaiting">Lernmaterial noch nicht verfügbar</span>')+'</div>'+

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#191d23">
+<title>Der Gabelstapler – einfach umwerfend · Abbate Lernraum</title>
+<style>
+@font-face{font-family:Inter;src:url(./assets/fonts/inter-variable.woff2) format('woff2');font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;background:#191d23;color:white;font:16px/1.5 Inter,system-ui,sans-serif}
+main{width:min(1040px,94%);margin:auto;padding:clamp(16px,4vh,48px) 0}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+strong{font-size:13px;font-weight:650;letter-spacing:.07em;color:#f5c34c;text-transform:uppercase}
+a{color:inherit;text-underline-offset:4px;padding:10px 0}
+header a{padding:10px 16px;border:1px solid #ffffff50;border-radius:10px;text-decoration:none;font-size:14px}
+a:is(:hover,:focus-visible){color:#f5c34c}
+h1{font-size:clamp(24px,4vw,40px);line-height:1.15;letter-spacing:-.035em;margin:24px 0}
+iframe{display:block;width:100%;height:auto;aspect-ratio:16/9;max-height:75dvh;border:0;border-radius:12px;background:black}
+footer{color:#d0d5db;font-size:14px;margin-top:12px}
+@media(max-width:600px){iframe{aspect-ratio:4/3}strong{font-size:11px}footer{gap:0}}
+@media(orientation:landscape) and (max-height:500px){iframe{max-height:98dvh}}
+</style>
+</head>
+<body>
+<main>
+<header><strong>Abbate · Lernfilm</strong><a href="./index.html#lernen" id="back">Zurück zum Lernen</a></header>
+<h1>Der Gabelstapler – einfach umwerfend</h1>
+<iframe title="Der Gabelstapler – einfach umwerfend" src="https://player.vimeo.com/video/864355565?h=d3ca235684" width="640" height="360" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share" allowfullscreen></iframe>
+<footer><span>Gabelstapler · Deutsch · 12:30 Min.</span><a href="https://player.vimeo.com/video/864355565?h=d3ca235684" target="_blank" rel="noopener noreferrer">Direkt bei Vimeo öffnen ↗</a></footer>
+</main>
+<script>
+document.getElementById('back').addEventListener('click',event=>{
+  if(location.hash==='#film' && history.length===1){
+    event.preventDefault();
+    window.close();
+    setTimeout(()=>location.replace('./index.html#lernen'),300);
+  }
+});
+</script>
+</body></html>
