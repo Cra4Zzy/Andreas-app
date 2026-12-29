@@ -12,7 +12,7 @@ function section(start,end){
  return source.slice(a,b);
 }
 const progressCode=section('const mastered = ()','let saveTimer,');
-const learningCode=section('function learning() {','function examStart()');
+const learningCode=section('const forkliftFilmTitle=','function examStart()');
 const resultCode=section('const examReviewLabel=','function results()');
 const clickCode=section("document.addEventListener('click',async event=>{",'async function discardRun()');
 const ids=(prefix,count)=>Array.from({length:count},(_,i)=>prefix+i);
@@ -23,7 +23,7 @@ function scene({pool=200,mastered=[],answered=[],results=[],latestResult=null}={
  const COURSES=[{id:'gabelstapler',name:'Gabelstapler'},{id:'krane',name:'Krane'}]
   .map(c=>({...c,active:true,desc:'',icon:'file',color:''}));
  const context={
-  QUESTIONS,COURSES,
+  QUESTIONS,COURSES,navigator:{userAgent:''},
   data:{mastered:{learner:mastered},answered:{learner:answered},results},
   student:()=>({id:'learner'}),
   courseQuestions:id=>QUESTIONS.filter(q=>q.course===id),
@@ -152,4 +152,16 @@ test('readiness and automatic-result copy resolve through the existing language 
   assert.notEqual(counts,'40 von 50 Fragen richtig beantwortet',code+' progress-template translation');
   assert.match(counts,/40/);assert.match(counts,/50/);
  }
+});
+
+test('forklift film loads only on demand and uses an external link in the Android viewer',()=>{
+ const ctx=scene();
+ const html=ctx.ui.learning();
+ assert.equal((html.match(/class="forklift-film"/g)||[]).length,1);
+ assert.match(html.split('</article>')[0],/href="\.\/stapler-film\.html#film"/);
+ assert.doesNotMatch(html,/<iframe|player\.vimeo\.com/);
+ ctx.navigator.userAgent='Android AbbateAndroid/2';
+ const player='https://player.vimeo.com/video/864355565?h=d3ca235684';
+ assert.ok(ctx.ui.learning().includes('href="'+player+'"'));
+ assert.ok(fs.readFileSync(path.join(__dirname,'../dist/stapler-film.html'),'utf8').includes('src="'+player+'"'));
 });
