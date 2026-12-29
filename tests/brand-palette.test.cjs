@@ -14,8 +14,8 @@ test('refreshed brand colors meet normal-text WCAG AA contrast in key UI pairing
 test('refreshed styles are versioned for browser and service worker updates',()=>{
  assert.match(read('dist/verwaltung.html'),/admin-workspace\.css\?v=27/);
  for(const page of ['verwaltung','konto','nachweise'])assert.match(read('dist/'+page+'.html'),/portal-experience\.css\?v=5/);
- assert.match(read('dist/index.html'),/experience\.css\?v=17/);
- assert.match(read('dist/sw.js'),/"\.\/experience\.css\?v=17"/);
+ assert.match(read('dist/index.html'),/experience\.css\?v=18/);
+ assert.match(read('dist/sw.js'),/"\.\/experience\.css\?v=18"/);
 });
 test('company text on green header and open payment badge use accessible colors',()=>{
  const css=read('dist/admin-workspace.css');

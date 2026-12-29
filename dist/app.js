@@ -207,6 +207,7 @@ function installStrip() { return isAppMode()?'':`<aside class="install-strip"><i
 function home() {
   const name=esc(student().name.split(' ')[0]), learned=correctlyAnsweredQuestions().size, total=QUESTIONS.length, ok=active(student());
   return heading('Lernübersicht',`Willkommen, ${name}.`,'',accessLine())+languageStatus()+`
+  ${ok?homeFilms():''}
   <section class="home-hero"><div class="hero-text"><div class="course-label"><span></span>Gabelstapler · Dein Theorietraining</div><h2>${esc(I18N.t(20))}</h2><p>Übe die theoretischen Grundlagen für den sicheren Umgang mit Gabelstaplern.</p><div class="hero-actions"><button class="primary" data-action="${ok?'start-learn':'access'}" data-course="gabelstapler">${ok?(learned?'Weiterlernen':'Lernrunde starten'):'Zugang ansehen'} ${icon(ok?'arrow':'lock')}</button><a class="text-link" href="#pruefung">Zur Theorieprüfung ${icon('arrow')}</a></div><div class="hero-proof">${icon('clock')}Übungsrunden ohne Zeitlimit.</div><div class="hero-certification">${icon('check')}<span>IHK-zertifizierter Prüfungsbetrieb</span></div></div><div class="hero-photo"><img src="./assets/abbate-stapler-kundenfoto-hq.avif" alt="Originaler gelber Jungheinrich-Gabelstapler der Fahrschule Andreas Abbate" width="1244" height="1265" decoding="async" fetchpriority="high"></div></section>
   <section class="learning-route" aria-label="Dein Lernweg"><a class="route-step" href="#lernen"><span class="route-number">01</span><span><strong>Verstehen</strong><small>Themen in Ruhe durchgehen</small></span>${icon('arrow')}</a><button class="route-step" data-action="start-learn" data-course="gabelstapler"><span class="route-number">02</span><span><strong>Wissen festigen</strong><small>Mit direkter Rückmeldung üben</small></span>${icon('arrow')}</button><a class="route-step" href="#pruefung"><span class="route-number">03</span><span><strong>Bereit werden</strong><small>Den Prüfungsablauf kennenlernen</small></span>${icon('arrow')}</a></section>
   <div class="home-lower"><section><div class="section-topline"><h2>Ausbildungsbereiche</h2><a class="text-link" href="#lernen">Alle Bereiche ${icon('arrow')}</a></div><div class="topic-list">${topicRows()}</div></section><aside class="progress-note"><div class="note-label">${icon('chart')}Lernfortschritt</div><h3>${learned?'Dein Lernstand':'Noch keine Fragen richtig beantwortet'}</h3><p>${learned?`Du hast bereits ${learned} von ${total} Lernfragen richtig beantwortet.`:'Beginne eine Lernrunde. Zu jeder Antwort erhältst du eine Erläuterung.'}</p><div class="progress-meter" role="progressbar" aria-label="Richtig beantwortete Lernfragen" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${learned}"><span style="width:${learned/total*100}%"></span></div><div class="progress-count">${learned} von ${total} Fragen richtig beantwortet</div><a class="text-link" href="#ergebnisse">Deine bisherigen Runden ${icon('arrow')}</a></aside></div>${installStrip()}`;
@@ -216,16 +217,25 @@ const courseFilms=new Map([
   ['gabelstapler',{title:'Der Gabelstapler – einfach umwerfend',page:'stapler-film.html',duration:'12:30',provider:'Vimeo'}],
   ['krane',{title:'Sicherer Kranbetrieb',page:'kran-film.html',duration:'18:08',provider:'YouTube'}]
 ]);
-function courseFilmCard(courseId){
+function homeFilms(){
+  const links=COURSES.filter(course=>course.active&&courseFilms.has(course.id))
+    .map(course=>courseFilmCard(course.id,courseLabel(course.id))).join('');
+  return links?'<section class="home-films" aria-labelledby="home-films-heading"><h2 id="home-films-heading">Lernfilme</h2>'+links+'</section>':'';
+}
+function courseFilmCard(courseId,shortTitle=''){
   const film=courseFilms.get(courseId);
   if(!film)return '';
   const providerId='film-provider-'+courseId;
   const android=/\bAbbateAndroid\/\d+\b/.test(navigator.userAgent);
+  const link='href="./'+film.page+(android?'#app':'#film')+'" '+(android?'':'target="_blank" ')+'rel="noopener noreferrer"';
+  if(shortTitle){
+    return '<a '+link+' title="'+esc(film.title)+'"><svg aria-hidden="true" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18"/><path d="M15 11.5 25 18l-10 6.5Z"/></svg>'+
+      '<span><strong>'+esc(shortTitle)+'</strong><small>'+film.duration+' Min. · '+film.provider+(android?'':' ↗')+'</small></span></a>';
+  }
   const content='<svg aria-hidden="true" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="1.6"/><path fill="currentColor" d="M13 10.5 22 16l-9 5.5Z"/></svg>'+
     '<span><strong>'+film.title+'</strong><small>'+(android?'Lernfilm ansehen':'Lernfilm ansehen ↗')+' · '+film.duration+' Min.</small></span>';
   // Keep the film independent of the portal's five-minute inactivity logout.
-  return '<div class="forklift-film"><a href="./'+film.page+(android?'#app':'#film')+'" '+
-    (android?'':'target="_blank" ')+'rel="noopener noreferrer" aria-describedby="'+providerId+'">'+content+'</a>'+
+  return '<div class="forklift-film"><a '+link+' aria-describedby="'+providerId+'">'+content+'</a>'+
     '<small id="'+providerId+'">Beim Öffnen wird eine Verbindung zu '+film.provider+' hergestellt.</small></div>';
 }
 

@@ -36,7 +36,7 @@ function scene({pool=200,mastered=[],answered=[],results=[],latestResult=null}={
   languageConfig:()=>({locale:'de-DE'}),Date
  };
  vm.runInNewContext(progressCode+learningCode+resultCode+
-  ';globalThis.ui={courseProgress,examReadinessNotice,learning,learningOverview,resultView,officialExamView};',context);
+  ';globalThis.ui={homeFilms,courseProgress,examReadinessNotice,learning,learningOverview,resultView,officialExamView};',context);
  return context;
 }
 
@@ -183,4 +183,17 @@ test('crane card opens the official Carl Stahl embed on demand in the same Andro
  const page=fs.readFileSync(path.join(__dirname,'../dist/kran-film.html'),'utf8');
  assert.ok(page.includes('src="https://www.youtube-nocookie.com/embed/99Kt5K9p3cA?playsinline=1'));
  assert.ok(page.includes('referrerpolicy="strict-origin-when-cross-origin"'));
+});
+
+test('start page links to each available film without loading external players',()=>{
+ const ctx=scene(),html=ctx.ui.homeFilms();
+ assert.match(html,/Lernfilme/);
+ for(const name of ['kran','stapler'])assert.ok(html.includes(name+'-film.html#film'));
+ assert.doesNotMatch(html,/<iframe|https:/);
+ ctx.navigator.userAgent='Android AbbateAndroid/2';
+ const mobile=ctx.ui.homeFilms();
+ assert.equal((mobile.match(/-film.html#app/g)||[]).length,2);
+ assert.doesNotMatch(mobile,/target=/);
+ ctx.COURSES[0].active=false;
+ assert.doesNotMatch(ctx.ui.homeFilms(),/stapler-film/);
 });
