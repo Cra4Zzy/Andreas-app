@@ -154,7 +154,7 @@ test('readiness and automatic-result copy resolve through the existing language 
  }
 });
 
-test('forklift film loads only on demand and uses an external link in the Android viewer',()=>{
+test('forklift film loads only on demand and stays in the Android viewer',()=>{
  const ctx=scene();
  const html=ctx.ui.learning();
  assert.equal((html.match(/class="forklift-film"/g)||[]).length,1);
@@ -162,6 +162,8 @@ test('forklift film loads only on demand and uses an external link in the Androi
  assert.doesNotMatch(html,/<iframe|player\.vimeo\.com/);
  ctx.navigator.userAgent='Android AbbateAndroid/2';
  const player='https://player.vimeo.com/video/864355565?h=d3ca235684';
- assert.ok(ctx.ui.learning().includes('href="'+player+'"'));
+ const link=ctx.ui.learning().match(/class="forklift-film"><a [^>]+>/)[0];
+ assert.match(link,/href="\.\/stapler-film\.html#app"/);
+ assert.doesNotMatch(link,/target=|vimeo\.com/);
  assert.ok(fs.readFileSync(path.join(__dirname,'../dist/stapler-film.html'),'utf8').includes('src="'+player+'"'));
 });
