@@ -12,7 +12,7 @@ function section(start,end){
  return source.slice(a,b);
 }
 const progressCode=section('const mastered = ()','let saveTimer,');
-const learningCode=section('const forkliftFilmTitle=','function examStart()');
+const learningCode=section('const courseFilms=','function examStart()');
 const resultCode=section('const examReviewLabel=','function results()');
 const clickCode=section("document.addEventListener('click',async event=>{",'async function discardRun()');
 const ids=(prefix,count)=>Array.from({length:count},(_,i)=>prefix+i);
@@ -157,7 +157,7 @@ test('readiness and automatic-result copy resolve through the existing language 
 test('forklift film loads only on demand and stays in the Android viewer',()=>{
  const ctx=scene();
  const html=ctx.ui.learning();
- assert.equal((html.match(/class="forklift-film"/g)||[]).length,1);
+ assert.equal((html.match(/class="forklift-film"/g)||[]).length,2);
  assert.match(html.split('</article>')[0],/href="\.\/stapler-film\.html#film"/);
  assert.doesNotMatch(html,/<iframe|player\.vimeo\.com/);
  ctx.navigator.userAgent='Android AbbateAndroid/2';
@@ -166,4 +166,21 @@ test('forklift film loads only on demand and stays in the Android viewer',()=>{
  assert.match(link,/href="\.\/stapler-film\.html#app"/);
  assert.doesNotMatch(link,/target=|vimeo\.com/);
  assert.ok(fs.readFileSync(path.join(__dirname,'../dist/stapler-film.html'),'utf8').includes('src="'+player+'"'));
+});
+
+test('crane card opens the official Carl Stahl embed on demand in the same Android view',()=>{
+ const ctx=scene(),html=ctx.ui.learning();
+ assert.doesNotMatch(html,/<iframe|youtube-nocookie|youtu[.]be|[.]mp4/i);
+ const cards=html.split('</article>');
+ assert.doesNotMatch(cards[0],/kran-film/);
+ assert.match(cards[1],/href="[.]\/kran-film[.]html#film"/);
+ assert.match(cards[1],/Sicherer Kranbetrieb/);
+ assert.match(cards[1],/YouTube/);
+ ctx.navigator.userAgent='Android AbbateAndroid/2';
+ const link=ctx.ui.learning().split('</article>')[1].match(/class="forklift-film"><a [^>]+>/)[0];
+ assert.match(link,/href="[.]\/kran-film[.]html#app"/);
+ assert.doesNotMatch(link,/target=|youtube/i);
+ const page=fs.readFileSync(path.join(__dirname,'../dist/kran-film.html'),'utf8');
+ assert.ok(page.includes('src="https://www.youtube-nocookie.com/embed/99Kt5K9p3cA?playsinline=1'));
+ assert.ok(page.includes('referrerpolicy="strict-origin-when-cross-origin"'));
 });
